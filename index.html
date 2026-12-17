@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Saud AlHoli">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Around My House</title>
+<meta name="claude:search" content="A 3D educational game for young learners of English. A boy rides his three-wheel bicycle around a modern neighbourhood in Kuwait, visits the bakery, police station, post office, barbershop, co-op, school, mosque, park and garage, helps his neighbours, answers simple questions and collects stamps for his neighbourhood map. Bright cartoon style with spoken British English narration and touch controls.">
+<style>
+/* VOICE: a bright, friendly ride for 7 year olds; big, calm, spoken.
+   IDEA: Hamad's neighbourhood map comes alive; every place gives a stamp.
+   COLOUR and TYPE: sky blue, sunny yellow, sand cream, street grey; Century Gothic, Questrial fallback. */
+:root{color-scheme:light;--sand:#fbf3df;--card:#fffaf0;--ink:#26323d;--mud:#a0522d;--gold:#ffc83d;--gold2:#e39b0b;--sea:#1769aa;--sea2:#2b8bd6;--ok:#2f9a55;--f:"Century Gothic",CenturyGothic,AppleGothic,"Questrial",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe6f5;color:var(--ink);font:17px/1.45 var(--f);touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--sea2);outline-offset:3px}
+.hide{display:none!important}
+.btn{min-height:54px;padding:0 26px;border-radius:999px;font-size:20px;font-weight:700;color:var(--ink);background:linear-gradient(#ffe07a,var(--gold));box-shadow:0 4px 0 var(--gold2),0 8px 18px rgba(30,40,60,.25);transition:transform .12s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold2)}
+.btn.sea{background:linear-gradient(#45a6ec,var(--sea2));color:#fff;box-shadow:0 4px 0 #0f4f84,0 8px 18px rgba(0,30,60,.3)}
+.btn.plain{background:#fff;box-shadow:0 4px 0 #c9d6e2,0 8px 18px rgba(30,40,60,.15)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.card{background:var(--card);border:3px solid #d6e4f0;border-radius:22px;box-shadow:0 14px 40px rgba(20,40,70,.3)}
+.ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.94);box-shadow:0 3px 0 #c9d6e2,0 6px 14px rgba(0,0,0,.18)}
+.ico svg{width:24px;height:24px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff,#bfe0f6);z-index:60;text-align:center}
+#load h1{font-size:clamp(30px,5vw,48px);margin:0 0 10px;color:var(--sea)}
+#load p{margin:0;font-size:18px}
+#title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;background:linear-gradient(rgba(255,255,255,.05),rgba(20,50,90,.35))}
+#title .logo{text-align:center;color:#fff;text-shadow:0 3px 0 #1a4f80,0 8px 24px rgba(0,0,0,.4)}
+#title .logo small{display:block;font-size:clamp(15px,2vw,20px);margin-bottom:4px}
+#title .logo b{display:block;font-size:clamp(38px,7.5vw,76px);line-height:1.02}
+#menu{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:14px;width:min(100%,470px)}
+#menu .btn{width:100%}#menu .wide{grid-column:1/-1}
+@media(max-height:480px){#title{gap:10px}#menu{gap:8px}#menu .btn{min-height:44px;font-size:17px}}
+@media(max-height:430px) and (min-width:560px){#title{flex-direction:row;gap:28px;padding:10px 20px}#title .logo{text-align:left;max-width:42%}#title .logo b{font-size:clamp(26px,5.2vh + 8px,40px)}#title .logo small{font-size:13px}#menu{width:min(56%,420px);gap:7px}#menu .btn{min-height:clamp(34px,11vh,44px);font-size:16px;padding:0 12px}#bFull{width:38px!important;height:38px!important;top:6px!important}}
+@media(max-height:300px){#title .logo small{display:none}#menu .btn{min-height:32px;font-size:14px}}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud>*{pointer-events:auto}
+.glass{background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.7);box-shadow:0 4px 14px rgba(20,40,70,.16);border-radius:14px}
+#mission{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;display:flex;gap:9px;align-items:center;padding:6px 14px 6px 6px;max-width:min(360px,44vw);cursor:pointer}
+#mBadge{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(#ffe07a,var(--gold));display:grid;place-items:center;font-weight:700;font-size:15px;box-shadow:0 2px 0 var(--gold2)}
+#mission small{display:block;font-size:11px;line-height:1.2;color:var(--sea);font-weight:700}
+#mission b{display:block;font-size:14px;line-height:1.25}
+#bar{position:absolute;right:max(10px,env(safe-area-inset-right));top:10px;display:flex;align-items:center;gap:2px;padding:4px 5px 4px 10px}
+#starBox{display:flex;align-items:center;gap:5px;font-weight:700;font-size:16px;margin-right:4px}
+#starBox svg{width:20px;height:20px}
+#dots{display:flex;gap:4px;margin:0 6px 0 2px}
+#dots i{width:9px;height:9px;border-radius:50%;background:#d3dde6;transition:.3s}
+#dots i.on{background:var(--gold);box-shadow:0 0 0 2px rgba(255,200,61,.35)}
+.ib{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.ib:hover,.ib:active{background:rgba(38,50,61,.08)}
+.ib svg{width:20px;height:20px}
+.sep{width:1px;height:22px;background:rgba(38,50,61,.15);margin:0 4px}
+#mini{position:absolute;right:max(10px,env(safe-area-inset-right));top:60px;width:150px;height:150px;padding:5px;border-radius:16px}
+#mini canvas{width:100%;height:100%;display:block;border-radius:11px}
+#prompt{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:rgba(23,60,100,.85);color:#fff;font-size:17px;white-space:nowrap;cursor:pointer}
+#prompt kbd{display:inline-block;min-width:26px;padding:1px 7px;margin-right:8px;border-radius:7px;background:var(--gold);color:var(--ink);font:700 15px var(--f);text-align:center}
+body.touch #prompt{bottom:auto;top:62px}body.touch #prompt kbd{display:none}
+#toast{position:absolute;left:50%;top:60px;transform:translate(-50%,-8px);opacity:0;padding:7px 16px;border-radius:12px;background:rgba(23,105,170,.92);color:#fff;font-size:17px;font-weight:700;text-align:center;max-width:70vw;transition:.35s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#stamp{position:fixed;left:50%;top:38%;z-index:22;transform:translate(-50%,-50%) scale(.3) rotate(-25deg);opacity:0;pointer-events:none;transition:.45s cubic-bezier(.3,1.7,.6,1);text-align:center}
+#stamp.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-8deg)}
+#stamp div{width:150px;height:150px;border-radius:50%;border:7px dashed #d23b2a;background:rgba(255,250,240,.95);display:grid;place-items:center;font-size:64px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#stamp b{display:block;margin-top:8px;font-size:26px;color:#d23b2a;text-shadow:0 2px 0 #fff}
+@media(max-width:640px){#mission{max-width:48vw}#mission b{font-size:13px}.ib{width:32px;height:32px}}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:11}
+#joy{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:26px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid rgba(255,255,255,.7);pointer-events:auto}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.2),0 8px 18px rgba(0,0,0,.2)}
+#tAct{right:max(30px,env(safe-area-inset-right));bottom:44px;width:96px;height:96px;background:linear-gradient(#ffe07a,var(--gold))}
+#tAct.glow{animation:pulse 1s infinite}
+#tBell{right:calc(max(30px,env(safe-area-inset-right)) + 112px);bottom:30px;width:72px;height:72px;background:rgba(255,255,255,.94);font-size:30px}
+@keyframes pulse{50%{transform:scale(1.1)}}
+#dlg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));z-index:20;display:flex;gap:12px;align-items:center;padding:10px 12px 10px 14px;background:rgba(255,250,240,.9);border-width:2px}
+#dlg .pt{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+#dlg .tx{flex:1}#dlg .who{font-size:14px;font-weight:700;color:var(--sea)}
+#dlg .say{font-size:clamp(17px,2vw,21px);line-height:1.3;margin-top:1px}
+#dlg .row{flex:none;display:flex;gap:8px;align-items:center}
+#dlg .btn{min-height:44px;font-size:17px;padding:0 18px}
+#wordc{position:fixed;left:50%;top:84px;transform:translate(-50%,0) scale(.6);opacity:0;z-index:21;padding:14px 30px 16px;text-align:center;transition:.35s cubic-bezier(.3,1.6,.6,1);pointer-events:none;cursor:pointer}
+#wordc.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+#wordc small{display:block;font-size:14px;color:var(--sea);font-weight:700}
+#wordc b{display:block;font-size:clamp(28px,4vw,42px);line-height:1.1}
+#wordc span{font-size:44px;display:block;line-height:1}
+#quiz{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(20,40,70,.35);padding:14px}
+#quiz .card{width:min(640px,100%);padding:18px 22px 22px;text-align:center}
+#quiz h3{margin:0;font-size:15px;color:var(--sea);display:flex;justify-content:center;align-items:center;gap:10px}
+#qQ{font-size:clamp(22px,3vw,30px);margin:8px 0 16px;line-height:1.3}
+#qOpts{display:grid;gap:12px}
+#qOpts .btn{width:100%;font-size:22px;display:flex;align-items:center;justify-content:center;gap:12px}
+#qOpts .btn i{font-style:normal;font-size:30px}
+#qOpts .btn.no{background:#e9eef3;box-shadow:0 4px 0 #b8c6d3;animation:shake .4s}
+#qOpts .btn.yes{background:linear-gradient(#6ad08a,var(--ok));color:#fff;box-shadow:0 4px 0 #1f6a37}
+#qFb{min-height:30px;margin-top:12px;font-size:20px;font-weight:700}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(20,40,70,.45);padding:12px}
+#mBox{width:min(840px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:22px 24px 24px;position:relative}
+#mBox h2{margin:0 0 12px;font-size:clamp(24px,3.4vw,32px);line-height:1.1;color:var(--sea);padding-right:50px}
+#mClose{position:absolute;right:14px;top:14px}
+.mrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.ctl div{background:#fff;border-radius:16px;padding:12px 16px}
+.ctl h4{margin:0 0 6px;font-size:17px}.ctl p{margin:4px 0;font-size:16px}
+.ctl kbd{display:inline-block;padding:0 8px;border-radius:6px;background:#e3eef8;font:700 15px var(--f)}
+.set{display:grid;gap:14px}
+.set label{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border-radius:14px;padding:10px 16px;font-size:18px}
+.set input[type=range]{width:min(240px,45vw);accent-color:var(--sea2);height:30px}
+.seg{display:flex;gap:6px}.seg button{min-height:44px;padding:0 16px;border-radius:999px;background:#e3eef8;font-weight:700}.seg button.on{background:var(--sea2);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:999px;background:#fff;box-shadow:0 3px 0 #c9d6e2;font-size:18px;font-weight:700}
+.big{font-size:20px;text-align:center;margin:6px 0}
+.badge{display:block;width:110px;height:110px;margin:0 auto}
+#mBox img.photo{display:block;width:min(420px,100%);margin:6px auto;border:10px solid #fff;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.mapwrap canvas{width:100%;aspect-ratio:1.45;border-radius:14px;background:#f3e6c6;box-shadow:inset 0 0 0 3px #e2cf9f}
+.bdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.bdg div{background:#fff;border-radius:14px;padding:8px;text-align:center;font-size:14px;font-weight:700;line-height:1.2}
+.bdg div.off{opacity:.4;filter:grayscale(1)}
+.bdg span{display:block;font-size:34px}
+@media(max-width:620px){.mapwrap{grid-template-columns:1fr}}
+#intro{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff,#bfe0f6);padding:16px}
+#book{width:min(720px,100%);display:grid;grid-template-columns:1fr 1fr;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(20,50,90,.4);background:#2b8bd6;padding:10px;gap:6px}
+#book .pg{background:#fffaf0;border-radius:6px;padding:16px;min-height:290px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+#book h2{margin:0;font-size:clamp(22px,3vw,30px);color:var(--sea);line-height:1.1}
+#book p{margin:0;font-size:18px}
+#book .ics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:40px;text-align:center}
+#book .ics span{background:#eef5fb;border-radius:12px;padding:6px 0}
+#introWrap{display:flex;flex-direction:column;align-items:center}
+#intro .btn{margin-top:14px}
+@media(max-height:500px){#book{grid-template-columns:1fr;width:min(460px,100%)}#book .pg{min-height:0;padding:10px}#book .ics{display:none}}
+#fade{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0%,#cfe9ff 50%,#7fc0f0 100%);transition:opacity .7s}
+#fade.on{opacity:1}
+#rot{position:fixed;inset:0;z-index:70;display:none;place-items:center;text-align:center;padding:30px;background:var(--sand);font-size:22px}
+@media (orientation:portrait) and (max-width:700px){body.touch #rot{display:grid}}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 62%,rgba(20,40,70,.22) 100%)}
+@media(max-height:430px){
+#dlg{bottom:6px;padding:5px 8px 5px 10px;gap:8px;width:min(540px,calc(100vw - 32px))}#dlg .pt{width:32px;height:32px;font-size:17px;border-width:2px}#dlg .who{font-size:11px}#dlg .say{font-size:15px;line-height:1.25}#dlg .btn{min-height:34px;font-size:14px;padding:0 12px}#dlg .ico{width:32px;height:32px}
+#wordc{top:50px;padding:4px 16px 6px}#wordc small{font-size:11px}#wordc b{font-size:24px}#wordc span{font-size:28px}
+#quiz .card{padding:10px 14px 12px}#qQ{font-size:19px;margin:4px 0 8px}#qOpts{gap:8px}#qOpts .btn{min-height:40px;font-size:17px}#qOpts .btn i{font-size:22px}#qFb{font-size:16px;min-height:22px;margin-top:6px}
+#joy{width:112px;height:112px;left:max(14px,env(safe-area-inset-left));bottom:12px}#knob{width:48px;height:48px;margin:-24px}
+#tAct{width:76px;height:76px;bottom:18px;right:max(16px,env(safe-area-inset-right));font-size:15px}#tBell{width:58px;height:58px;bottom:12px;right:calc(max(16px,env(safe-area-inset-right)) + 88px);font-size:24px}
+#mission{top:6px;padding:4px 10px 4px 4px}#mBadge{width:24px;height:24px;font-size:13px}#mission small{font-size:10px}#mission b{font-size:12px}#bar{top:6px;padding:2px 3px 2px 8px}.ib{width:30px;height:30px}.ib svg{width:17px;height:17px}#starBox{font-size:14px}
+#mini{top:46px;width:96px;height:96px;padding:3px}
+#toast{top:44px;font-size:13px;padding:5px 12px}body.touch #prompt{top:44px;font-size:13px;padding:5px 12px}
+#mBox{padding:14px 16px 16px}#mBox h2{font-size:22px;margin-bottom:6px}.big{font-size:16px}#mBox img.photo{width:min(300px,100%)}.badge{width:76px;height:76px}
+#stamp div{width:100px;height:100px;font-size:44px}#stamp b{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#madeby{position:fixed;left:50%;bottom:3px;transform:translateX(-50%);z-index:45;pointer-events:none;font:700 11px/1.2 "Century Gothic","Questrial",system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);opacity:.85;white-space:nowrap}
+#title:not(.hide)~#madeby{display:none}
+#title .madeby{color:#fff;font-weight:700;font-size:16px;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"><div><h1>Around My House</h1><p id="loadMsg">Loading the neighbourhood…</p></div></div>
+
+<div id="title" class="hide">
+  <button class="ico" id="bFull" aria-label="Full screen" style="position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;width:54px;height:54px"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <div class="logo"><small>Skyline English · Grade 2 · Unit 6</small><b>Around<br>My House</b></div>
+  <div id="menu">
+    <button class="btn wide" id="bPlay">Play</button>
+    <button class="btn sea" id="bCont">Continue</button>
+    <button class="btn plain" id="bAlbum">My Map</button>
+    <button class="btn plain" id="bHow">How to Play</button>
+    <button class="btn plain" id="bSet">Settings</button>
+  </div>
+  <div class="madeby">Made by: Saud AlHoli</div>
+</div>
+
+<div id="vig"></div>
+<div id="hud" class="hide">
+  <div id="mission" class="glass" title="Hear again"><span id="mBadge">1</span><div><small id="mNum">A Good Neighbour</small><b id="mText">Go home.</b></div></div>
+  <div id="bar" class="glass">
+    <div id="starBox"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffc83d" stroke="#c97a08" stroke-width="1.4" stroke-linejoin="round"/></svg><span id="starN">0</span></div>
+    <div id="dots"><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="sep"></span>
+    <button class="ib" id="tRepeat" aria-label="Hear again"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#26323d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ib" id="tAlbum" aria-label="My map"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+    <button class="ib" id="tFull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ib" id="tMenu" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </div>
+  <div id="mini" class="glass"><canvas id="miniC" width="300" height="300"></canvas></div>
+  <div id="prompt" class="hide"><kbd>E</kbd><span id="promptT">Talk</span></div>
+  <div id="toast"></div>
+</div>
+<div id="stamp"><div id="stampI">🏠</div><b id="stampT">Stamp</b></div>
+
+<div id="touch" class="hide">
+  <div id="joy"><div id="knob"></div></div>
+  <button class="tb" id="tBell" aria-label="Bell">🔔</button>
+  <button class="tb" id="tAct">Go!</button>
+</div>
+
+<div id="dlg" class="card hide">
+  <div class="pt" id="dP">🙂</div>
+  <div class="tx"><div class="who" id="dWho">Mum</div><div class="say" id="dSay"></div></div>
+  <div class="row"><button class="ico" id="dRep" aria-label="Hear again"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#26323d"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button><button class="btn" id="dNext">Next</button></div>
+</div>
+<div id="wordc" class="card"><small>New word</small><span id="wordI"></span><b id="wordT"></b></div>
+
+<div id="quiz" class="hide"><div class="card"><h3>Question <button class="ico" id="qHear" aria-label="Hear the answers" style="width:38px;height:38px"><svg viewBox="0 0 24 24" fill="none" stroke="#26323d" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#26323d"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button></h3><div id="qQ"></div><div id="qOpts"></div><div id="qFb"></div></div></div>
+
+<div id="modal" class="hide"><div id="mBox" class="card"><button class="ico" id="mClose" aria-label="Close"><svg viewBox="0 0 24 24" stroke="#26323d" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="mIn"></div></div></div>
+
+<div id="intro" class="hide"><div id="introWrap">
+  <div id="book">
+    <div class="pg"><h2>Around My House</h2><p>Hamad rides his three-wheel bicycle.</p><p>He helps his neighbours.</p><p>Can you visit every place in his neighbourhood?</p></div>
+    <div class="pg"><div class="ics"><span>🏠</span><span>🍞</span><span>🚓</span><span>✉️</span><span>💈</span><span>🛒</span><span>🏫</span><span>🕌</span><span>🛝</span></div></div>
+  </div>
+  <button class="btn" id="bGo">Let's ride!</button>
+</div></div>
+<div id="fade"></div>
+<div id="rot"><div><b>Please turn your device sideways.</b><br>The game works best in landscape.</div></div>
+
+<div id="madeby">Made by: Saud AlHoli</div>
+<script>
+window.__fail=function(msg){window.__failed=1;var l=document.getElementById('load');if(!l)return;l.style.display='grid';l.classList.remove('hide');var m=document.getElementById('loadMsg');if(m)m.innerHTML=msg};
+window.addEventListener('error',function(e){if(window.__started||window.__failed)return;window.__fail('Something went wrong while starting the game.<br><small style="opacity:.7">'+String(e.message||'error').replace(/[<>&]/g,'')+'</small>')});
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+if(!window.THREE){window.__fail('The game files could not load. Please reload the page.');throw new Error('three missing')}
+{const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl'))){window.__fail('This browser cannot show 3D graphics.<br>Please try Chrome or Safari, and turn on hardware acceleration.');throw new Error('no webgl')}}
+const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+document.body.classList.toggle('touch',isTouch);
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,PI=Math.PI;
+const angTo=(a,b)=>{let d=b-a;return Math.atan2(Math.sin(d),Math.cos(d))};
+
+/* ================= SAVE ================= */
+const KEY='amh-save-v1';
+const fresh=()=>({done:[],stars:0,starIds:[],wh:[],words:[],stamps:[],settings:S?S.settings:{music:.4,sfx:.8,voice:true,slow:true,quality:'high'}});
+let S=null;S=fresh();
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(saved&&saved.settings)Object.assign(S.settings,saved.settings);else if(isTouch&&(navigator.deviceMemory||4)<=4)S.settings.quality='low';
+const hasSave=()=>!!(saved&&(saved.done.length||saved.stars||saved.stamps.length));
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));saved=JSON.parse(JSON.stringify(S))}catch(e){}}
+function saveSettings(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null')||fresh();o.settings=S.settings;localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+
+/* ================= RENDERER ================= */
+const canvas=$('#c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.fog=new THREE.Fog('#e4eef4',90,260);
+const cam=new THREE.PerspectiveCamera(55,1,.1,700);
+const hemi=new THREE.HemisphereLight('#d6ecff','#e0c79a',.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight('#fff1d6',1.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
+scene.add(sun,sun.target);
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function applyQuality(){const hi=S.settings.quality==='high';R.setPixelRatio(Math.min(devicePixelRatio,hi?2:1));sun.shadow.mapSize.set(hi?4096:1024,hi?4096:1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}R.shadowMap.enabled=hi;sun.castShadow=hi;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});resize()}
+addEventListener('resize',resize);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();S.settings.quality='low';saveSettings();window.__fail('The device ran out of graphics memory.<br>Graphics were set to Fast. Please reload the page.')});
+
+/* ================= TEXTURES ================= */
+const TK=S.settings.quality==='low'?1:2;
+function tex(w,h,fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=w*TK;c.height=h*TK;const g=c.getContext('2d');g.scale(TK,TK);fn(g,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
+function speck(g,w,h,n,cols,a,b,al){for(let i=0;i<n;i++){g.globalAlpha=rnd(al*.4,al);g.fillStyle=cols[i%cols.length];const s=rnd(a,b);g.fillRect(Math.random()*w,Math.random()*h,s,s)}g.globalAlpha=1}
+const sandT=tex(256,256,(g,w,h)=>{g.fillStyle='#e9d3a6';g.fillRect(0,0,w,h);speck(g,w,h,5000,['#f5e4bf','#d6bb88','#cfb07a','#fff2d4'],1,2.4,.5)},60,60);
+const asphT=tex(256,256,(g,w,h)=>{g.fillStyle='#5b6068';g.fillRect(0,0,w,h);speck(g,w,h,7000,['#6c727a','#4a4e55','#7d838b','#40444a'],1,2.2,.6)},1,1);
+const paveT=tex(128,128,(g,w,h)=>{g.fillStyle='#d9d2c4';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle=(x+y)%2?'#e6dfd1':'#cfc6b5';g.fillRect(x*32+1,y*32+1,30,30)}speck(g,w,h,600,['#bfb6a4','#f0eadf'],1,2,.4)},1,1);
+const grassT=tex(256,256,(g,w,h)=>{g.fillStyle='#7cbf4e';g.fillRect(0,0,w,h);speck(g,w,h,9000,['#8fd05c','#6aa940','#9bd96a','#5e9a38'],1,2.6,.6)},1,1);
+const glowT=tex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,245,190,1)');gr.addColorStop(.35,'rgba(255,215,90,.5)');gr.addColorStop(1,'rgba(255,200,60,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)});
+const mat=(c,o={})=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear();return m};
+function mesh(geo,m,x=0,y=0,z=0,parent=scene,shadow=true){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(shadow){o.castShadow=true;o.receiveShadow=true}parent.add(o);return o}
+const boxes=[],circles=[];
+const addBox=(x0,x1,z0,z1)=>{boxes.push({x0:Math.min(x0,x1),x1:Math.max(x0,x1),z0:Math.min(z0,z1),z1:Math.max(z0,z1)});return boxes.length-1};
+
+/* ================= WORLD LAYOUT =================
+   Main street runs east–west along z=0. Cross street runs north–south along x=0.
+   North side buildings face +z (rot 0), south side face -z (rot PI). */
+const RW=4.6,SW=2.6;      // half road width, sidewalk width
+const XMAX=60,ZMIN=-34,ZMAX=40;
+const PL={
+ home:   {m:'houseA',  x:-42,z:-15,rot:0, w:12, label:'My House',       icon:'🏠',col:'#e86a8a'},
+ neigh:  {m:'houseB',  x:-27,z:-15,rot:0, w:12, label:"Abu Fahad's House",icon:'🏡',col:'#3d8fd6'},
+ bakery: {m:'bakery',  x:-13,z:-13,rot:0, w:8.5,label:'Bakery',          icon:'🍞',col:'#e0782f'},
+ police: {m:'police_st',x:14,z:-13.5,rot:0,w:10,label:'Police Station', icon:'🚓',col:'#2450a8'},
+ garage: {m:'garage',  x:30,z:-13,rot:0,  w:10, label:'Garage',          icon:'🔧',col:'#6b7480'},
+ houseC: {m:'houseA',  x:46,z:-15,rot:0,  w:12,tint:'#ffd7b0'},
+ coop:   {m:'coop',    x:-43,z:15,rot:PI, w:15, label:'Co-op',           icon:'🛒',col:'#3aa04a'},
+ barber: {m:'barbershop',x:-27,z:13,rot:PI,w:8.5,label:'Barbershop',     icon:'💈',col:'#d23b4a'},
+ park:   {m:'playground',x:-12,z:15,rot:PI,w:8, label:'Park',            icon:'🛝',col:'#2f9a55'},
+ mosque: {m:'mosque',  x:-12,z:31,rot:PI, w:9,  label:'Mosque',          icon:'🕌',col:'#b08a3c'},
+ post:   {m:'post',    x:14,z:13,rot:PI,  w:8.5,label:'Post Office',     icon:'✉️',col:'#d1332c'},
+ school: {m:'school',  x:34,z:17,rot:PI,  w:16, label:'School',          icon:'🏫',col:'#2b8bd6'},
+ houseD: {m:'houseA',  x:-14,z:-31,rot:PI/2,w:11,tint:'#cfe3ff'},
+ houseE: {m:'houseB',  x:14,z:-30,rot:-PI/2,w:11,tint:'#ffe6c9'},
+};
+const signAt=p=>({x:p.x+Math.sin(p.rot)*0+(p.rot===0?0:0),z:p.rot===0?-(RW+SW+.6):(RW+SW+.6)});
+
+/* ground */
+{const g=new THREE.PlaneGeometry(400,400);g.rotateX(-PI/2);const m=mesh(g,mat('#ffffff',{map:sandT,roughness:1}),0,0,0,scene,false);m.receiveShadow=true}
+const asphM=mat('#ffffff',{map:asphT,roughness:.92}),paveM=mat('#ffffff',{map:paveT,roughness:.95}),kerbM=mat('#c8c2b6',{roughness:.9}),grassM=mat('#ffffff',{map:grassT,roughness:1}),whiteM=mat('#f6f6f2',{roughness:.6}),yellowM=mat('#f2c230',{roughness:.6});
+function flat(w,d,m,x,z,y=.01,rep){const g=new THREE.PlaneGeometry(w,d);g.rotateX(-PI/2);const mm=m.clone();if(mm.map){mm.map=mm.map.clone();mm.map.needsUpdate=true;mm.map.repeat.set(rep?w/rep:1,rep?d/rep:1)}const o=mesh(g,mm,x,y,z,scene,false);o.receiveShadow=true;return o}
+function slab(w,d,h,m,x,z,rep){const g=new THREE.BoxGeometry(w,h,d);const mm=m.clone();if(mm.map){mm.map=mm.map.clone();mm.map.needsUpdate=true;mm.map.repeat.set(w/rep,d/rep)}const o=mesh(g,mm,x,h/2,z,scene,false);o.receiveShadow=true;return o}
+// roads
+flat(2*XMAX+20,2*RW,asphM,0,0,.02,8);flat(2*RW,ZMAX-ZMIN+10,asphM,0,(ZMIN+ZMAX)/2,.021,8);
+// lane dashes
+for(let x=-XMAX-8;x<XMAX+8;x+=4){if(Math.abs(x)<RW+3)continue;flat(2,.18,whiteM,x,0,.03)}
+for(let z=ZMIN-4;z<ZMAX+4;z+=4){if(Math.abs(z)<RW+3)continue;flat(.18,2,whiteM,0,z,.031)}
+// zebra crossings
+for(const s of [-1,1]){for(let i=-3;i<=3;i++){flat(.55,2.6,whiteM,i*1.1,s*(RW+1.6)+0,.035);flat(2.6,.55,whiteM,s*(RW+1.6),i*1.1,.036)}}
+// sidewalks (raised)
+const SWH=.14;
+for(const s of [-1,1]){
+ // along main street, split at the cross street
+ for(const [a,b] of [[-XMAX-10,-RW],[RW,XMAX+10]]){slab(b-a,SW,SWH,paveM,(a+b)/2,s*(RW+SW/2),2)}
+ for(const [a,b] of [[ZMIN-6,-RW-SW],[RW+SW,ZMAX+6]]){slab(SW,b-a,SWH,paveM,s*(RW+SW/2),(a+b)/2,2)}}
+// yards: grass in front of houses, park lawn
+flat(16,22,grassM,-12,23,.012,4);
+for(const k of ['home','neigh','houseC']){const p=PL[k];flat(13,3.2,grassM,p.x,-RW-SW-1.6,.013,3)}
+// distant city
+{const cm=[mat('#c9d6e0'),mat('#d9e1e8'),mat('#bccbd8')];for(let i=0;i<46;i++){const a=i/46*PI*2+rnd(-.05,.05),r=rnd(150,190),h=rnd(14,46),w=rnd(8,16);const b=mesh(new THREE.BoxGeometry(w,h,w),cm[i%3],Math.cos(a)*r,h/2,Math.sin(a)*r,scene,false);b.rotation.y=a}}
+// sky
+{const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color('#2f86d8')},mid:{value:new THREE.Color('#9fd3f5')},bot:{value:new THREE.Color('#eef4f6')}},vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top,mid,bot;varying vec3 vP;void main(){float h=vP.y;vec3 c=mix(mid,top,smoothstep(.02,.6,h));c=mix(bot,c,smoothstep(-.03,.18,h));gl_FragColor=vec4(c,1.);}'}));scene.add(sky);
+ const sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,fog:false,depthWrite:false,blending:THREE.AdditiveBlending}));sunS.position.set(160,200,-260);sunS.scale.set(140,140,1);scene.add(sunS)}
+const clouds=[];{const cm=mat('#ffffff',{roughness:1,fog:false,emissive:'#ffffff',emissiveIntensity:.3});for(let i=0;i<9;i++){const g=new THREE.Group();for(let k=0;k<6;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(rnd(4,7),14,10),cm);s.position.set(k*5-12+rnd(-2,2),rnd(-1,2),rnd(-2,2));s.scale.y=.6;g.add(s)}g.position.set(rnd(-200,200),rnd(60,85),rnd(-220,160));scene.add(g);clouds.push(g)}}
+
+/* street lamps, benches, low walls, trees */
+const lampM=mat('#5b6470',{metalness:.5,roughness:.4}),lightM=mat('#fff6d8',{emissive:'#fff0c0',emissiveIntensity:.6});
+function lamp(x,z,ry){const g=new THREE.Group();g.position.set(x,SWH,z);g.rotation.y=ry;scene.add(g);mesh(new THREE.CylinderGeometry(.07,.1,4.4,8),lampM,0,2.2,0,g);mesh(new THREE.BoxGeometry(.08,.08,1.1),lampM,0,4.35,.5,g);mesh(new THREE.BoxGeometry(.38,.14,.6),lightM,0,4.25,1,g);circles.push({x,z,r:.2})}
+for(let x=-54;x<=54;x+=18){if(Math.abs(x)<8)continue;lamp(x,-(RW+.5),0);lamp(x+9,RW+.5,PI)}
+const treeM=[mat('#5fae3e'),mat('#4f9a35'),mat('#72c04c')],trunkM=mat('#8a6440');
+function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);mesh(new THREE.CylinderGeometry(.14,.2,1.8,8),trunkM,0,.9,0,g);for(let i=0;i<4;i++){const b=mesh(new THREE.IcosahedronGeometry(rnd(.8,1.15),1),treeM[i%3],rnd(-.5,.5),2.2+rnd(0,.9),rnd(-.5,.5),g);b.rotation.set(rnd(0,3),rnd(0,3),0)}circles.push({x,z,r:.4*s});return g}
+function bench(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);const wm=mat('#b5763c');mesh(new THREE.BoxGeometry(1.8,.08,.5),wm,0,.48,0,g);mesh(new THREE.BoxGeometry(1.8,.4,.06),wm,0,.78,-.24,g);for(const sx of [-.8,.8])mesh(new THREE.BoxGeometry(.08,.48,.5),lampM,sx,.24,0,g);const sw=Math.abs(Math.sin(ry))>.5;if(sw)addBox(x-.3,x+.3,z-.9,z+.9);else addBox(x-.9,x+.9,z-.3,z+.3)}
+// park: trees, benches, low hedge
+for(const [x,z] of [[-18.5,9.5],[-5.5,9.5],[-18.5,22],[-5.5,22],[-18,33],[-6,35]])tree(x,z,1.15);
+bench(-6.5,17,-PI/2);bench(-17.6,17,PI/2);
+const hedgeM=mat('#4c8f32',{roughness:1});
+for(const [x0,z0,x1,z1] of [[-20,8,-20,36],[-4.3,12,-4.3,22.5],[-4.3,31.5,-4.3,36],[-20,36,-4.3,36]]){const len=Math.hypot(x1-x0,z1-z0);const h=mesh(new THREE.BoxGeometry(.6,.7,len),hedgeM,(x0+x1)/2,.35,(z0+z1)/2);h.rotation.y=Math.atan2(x1-x0,z1-z0);addBox(Math.min(x0,x1)-.3,Math.max(x0,x1)+.3,Math.min(z0,z1)-.3,Math.max(z0,z1)+.3)}
+
+/* ================= SIGNS ================= */
+function signTex(icon,text,col){const c=document.createElement('canvas');c.width=1024;c.height=420;const g=c.getContext('2d');
+ const r=60;g.fillStyle=col;g.beginPath();g.moveTo(r,10);g.arcTo(1014,10,1014,410,r);g.arcTo(1014,410,10,410,r);g.arcTo(10,410,10,10,r);g.arcTo(10,10,1014,10,r);g.fill();
+ g.lineWidth=16;g.strokeStyle='#ffffff';g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(200,210,150,0,7);g.fill();
+ g.font='190px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(icon,200,222);
+ g.fillStyle='#fff';const words=text.split(' ');let fs=text.length>12?86:112;g.font=`bold ${fs}px "Century Gothic","Questrial",sans-serif`;g.textAlign='left';
+ if(g.measureText(text).width>620&&words.length>1){const half=Math.ceil(words.length/2);g.fillText(words.slice(0,half).join(' '),380,150);g.fillText(words.slice(half).join(' '),380,270)}else{while(g.measureText(text).width>620){fs-=6;g.font=`bold ${fs}px "Century Gothic","Questrial",sans-serif`}g.fillText(text,380,212)}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+const signs={};const signFrameM=mat('#5b6470',{metalness:.5,roughness:.4,transparent:true});const signMats=[];
+function sign(key){const p=PL[key];if(!p.label)return;const g=new THREE.Group();const front=p.rot===0?-1:1;const z=front*(-(RW+SW+.9))*-1;
+ const sz=p.rot===0?-(RW+SW+1.2):(RW+SW+1.2);let sx=p.x;if(key==='mosque'){sx=-4.9;}
+ g.position.set(sx+(key==='mosque'?0:p.w*.32),0,key==='mosque'?27:sz);g.rotation.y=key==='mosque'?-PI/2:(p.rot===0?0:PI);scene.add(g);
+ const m=new THREE.MeshStandardMaterial({map:signTex(p.icon,p.label,p.col),roughness:.6,transparent:true});
+ const pl=mesh(new THREE.PlaneGeometry(2.9,1.19),m,0,2.35,.06,g,false);pl.renderOrder=2;const back=pl.clone();back.rotation.y=PI;back.position.z=-.06;g.add(back);
+ mesh(new THREE.BoxGeometry(3.05,1.33,.1),signFrameM,0,2.35,0,g);for(const sx2 of [-1.3,1.3])mesh(new THREE.CylinderGeometry(.06,.06,1.8,8),lampM,sx2,.9,0,g);
+ g.updateMatrixWorld();const wp=new THREE.Vector3();g.getWorldPosition(wp);circles.push({x:wp.x+Math.cos(g.rotation.y)*1.3,z:wp.z-Math.sin(g.rotation.y)*1.3,r:.15},{x:wp.x-Math.cos(g.rotation.y)*1.3,z:wp.z+Math.sin(g.rotation.y)*1.3,r:.15});
+ signs[key]={g,x:wp.x,z:wp.z,m}}
+
+/* ================= MODELS ================= */
+function loadGLB(url,ok,fail){fetch(url).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const b64=j.buffers[0].uri.split(',')[1];delete j.buffers[0].uri;const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const enc=new TextEncoder().encode(JSON.stringify(j));const jl=(enc.length+3)&~3,bl=(bin.length+3)&~3,tot=12+8+jl+8+bl,ab=new ArrayBuffer(tot),dv=new DataView(ab),u=new Uint8Array(ab);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,tot,true);dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);u.fill(32,20,20+jl);u.set(enc,20);
+  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);u.set(bin,28+jl);new THREE.GLTFLoader().parse(ab,'',ok,e=>fail&&fail(e))}).catch(e=>fail&&fail(e))}
+const GLC={};function getModel(url){return GLC[url]||(GLC[url]=new Promise((res,rej)=>loadGLB(url,res,rej)))}
+const GL={};const bbox=o=>{o.updateMatrixWorld(true);return new THREE.Box3().setFromObject(o)};
+const MODEL_LIST=['hamad','trike','mum','noura','neighbour','baker','barber','police','teacher','car','houseA','houseB','police_st','coop','school','mosque','bakery','barbershop','post','garage','playground','palm'];
+const LOAD={n:0,total:MODEL_LIST.length,done:false};
+function fixClip(c){c=c.clone();c.tracks=c.tracks.filter(t=>!/scale$/.test(t.name));c.tracks.forEach(t=>{if(/Hips\.position$/.test(t.name)){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}});return c}
+const tintCache={};
+function placeStatic(n,x,z,o={}){const T=GL[n];if(!T)return null;const m=T.scene.clone(true);const bb=T.bb||(T.bb=bbox(T.scene)),sz=bb.getSize(new THREE.Vector3());
+ const k=o.size?o.size/Math.max(sz.x,sz.y,sz.z):o.w/sz.x;m.scale.setScalar(k);m.position.set(-(bb.min.x+bb.max.x)/2*k,-bb.min.y*k,-(bb.min.z+bb.max.z)/2*k);
+ const h=new THREE.Group();h.add(m);h.position.set(x,o.y||0,z);h.rotation.y=o.rot||0;scene.add(h);
+ m.traverse(q=>{if(q.isMesh){q.castShadow=o.shadow!==false;q.receiveShadow=true;if(o.tint){const key=n+o.tint+q.material.uuid;q.material=tintCache[key]||(tintCache[key]=(()=>{const mm=q.material.clone();mm.color.multiply(new THREE.Color(o.tint).convertSRGBToLinear());return mm})())}q.material.metalness=Math.min(q.material.metalness,.2)}});
+ h.updateMatrixWorld(true);h.userData.size=new THREE.Vector3(sz.x*k,sz.y*k,sz.z*k);
+ if(o.collide){const b=new THREE.Box3().setFromObject(h),pad=o.pad||.3;h.userData.bi=addBox(b.min.x+pad,b.max.x-pad,b.min.z+pad,b.max.z-pad)}
+ return h}
+// fallback building when a model is missing
+function boxHouse(p){const g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=p.rot;scene.add(g);const c=p.col||'#f0e2c8';mesh(new THREE.BoxGeometry(p.w,4.2,p.w*.75),mat('#f4ead8'),0,2.1,0,g);mesh(new THREE.BoxGeometry(p.w+.3,.4,p.w*.75+.3),mat(c),0,4.3,0,g);mesh(new THREE.BoxGeometry(1.4,2.3,.1),mat('#6b4a2e'),0,1.15,p.w*.375+.05,g);const hw=p.w/2,hd=p.w*.375;addBox(p.x-hw,p.x+hw,p.z-hd,p.z+hd)}
+
+/* ================= CHARACTERS ================= */
+const blobT=tex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)});
+const blobM=new THREE.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false});
+function blob(parent,s){const b=new THREE.Mesh(new THREE.PlaneGeometry(1,1),blobM);b.rotation.x=-PI/2;b.position.y=.03;b.scale.setScalar(s);b.renderOrder=1;parent.add(b);return b}
+const PEOPLE={Mum:{ic:'👩',c:'#e86a8a'},'Abu Fahad':{ic:'👴',c:'#3d8fd6'},Baker:{ic:'👨‍🍳',c:'#e0782f'},Barber:{ic:'💈',c:'#d23b4a'},'Police Officer':{ic:'👮',c:'#2450a8'},'Mr Ali':{ic:'👨‍🏫',c:'#2b8bd6'},Noura:{ic:'👧',c:'#f08aa8'},Hamad:{ic:'👦',c:'#ffc83d'}};
+const npcs={};
+function makeNPC(key,who,x,z,ry,h){const g=new THREE.Group();g.position.set(x,SWH*0,z);g.rotation.y=ry;scene.add(g);blob(g,1.1);const n={key,who,g,home:{x,z,ry},h,talking:false,mx:null};npcs[who]=n;circles.push({x,z,r:.45,n});
+ const T=GL[key];if(T){const m=THREE.SkeletonUtils.clone(T.scene);m.scale.setScalar(1);
+  m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.frustumCulled=false;if(q.material){q.material.metalness=0;if(q.material.map)q.material.map.anisotropy=4}}});g.add(m);n.model=m;
+  if(T.animations&&T.animations[0]){n.mx=new THREE.AnimationMixer(m);n.act=n.mx.clipAction(fixClip(T.animations[0]));n.act.play();n.mx.update(Math.random()*3)}}
+ else{const c=mat(PEOPLE[who]?PEOPLE[who].c:'#888');mesh(new THREE.CylinderGeometry(.3,.35,h*.75,12),c,0,h*.38,0,g);mesh(new THREE.SphereGeometry(.24,16,12),mat('#e0b088'),0,h*.86,0,g)}
+ return n}
+function faceTo(n,x,z){n.g.rotation.y=Math.atan2(x-n.g.position.x,z-n.g.position.z)}
+
+/* hero: Hamad on his tricycle */
+const hero={g:new THREE.Group(),body:new THREE.Group(),speed:0,ry:0};scene.add(hero.g);hero.g.add(hero.body);blob(hero.g,1.6);
+const basket=new THREE.Group();hero.body.add(basket);
+const HM={ok:false};
+const CARGO={};
+{// cookies plate
+ const c=new THREE.Group();mesh(new THREE.CylinderGeometry(.2,.17,.03,20),mat('#ffffff'),0,0,0,c,false);const ck=mat('#c98a4a');const ch=mat('#4a2a14');for(let i=0;i<6;i++){const a=i/6*PI*2;const k=mesh(new THREE.CylinderGeometry(.055,.055,.025,12),ck,Math.cos(a)*.11,.03+(i%2)*.02,Math.sin(a)*.11,c,false);mesh(new THREE.SphereGeometry(.012,5,4),ch,Math.cos(a)*.11+.02,.05+(i%2)*.02,Math.sin(a)*.11,c,false)}CARGO.cookies=c;
+ const b=new THREE.Group();const bm=mat('#d99a52');for(let i=0;i<2;i++){const l=mesh(new THREE.CylinderGeometry(.06,.06,.32,10),bm,i*.12-.06,.06,0,b,false);l.rotation.z=PI/2}CARGO.bread=b;
+ const l=new THREE.Group();mesh(new THREE.BoxGeometry(.3,.02,.2),mat('#ffffff'),0,.02,0,l,false);mesh(new THREE.BoxGeometry(.06,.025,.05),mat('#d1332c'),.09,.035,-.05,l,false);CARGO.letter=l;
+ for(const k in CARGO){CARGO[k].visible=false;basket.add(CARGO[k])}}
+function carry(k){for(const c in CARGO)CARGO[c].visible=c===k}
+const HERO_FIX={trikeLen:1.4,trikeRot:PI/2,hamY:.24,hamZ:.1,basketY:.66,basketZ:-.6,pedX:.16,hubY:.3,hubZ:.42,crank:.1,gripX:.27,gripY:.94,gripZ:.26,debug:false};
+function buildHero(){const T=GL.trike;if(T){const m=T.scene.clone(true);const bb=bbox(m),sz=bb.getSize(new THREE.Vector3());const k=HERO_FIX.trikeLen/Math.max(sz.x,sz.z);m.scale.setScalar(k);m.position.set(-(bb.min.x+bb.max.x)/2*k,-bb.min.y*k,-(bb.min.z+bb.max.z)/2*k);m.rotation.y=HERO_FIX.trikeRot||0;
+  m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true;q.material.metalness=Math.min(q.material.metalness,.3)}});hero.body.add(m);hero.trike=m}
+ else{const fm=mat('#c62e3a');mesh(new THREE.BoxGeometry(.12,.12,1.1),fm,0,.45,0,hero.body);for(const [x,z,r] of [[0,.5,.28],[-.3,-.4,.2],[.3,-.4,.2]]){const w=mesh(new THREE.TorusGeometry(r,.06,8,20),mat('#222'),x,r,z,hero.body);w.rotation.y=PI/2}}
+ basket.position.set(0,HERO_FIX.basketY||.62,HERO_FIX.basketZ||-.5);
+ const H=GL.hamad;if(H){const m=THREE.SkeletonUtils.clone(H.scene);const k=1;m.scale.setScalar(k);
+  m.traverse(q=>{if(q.isMesh){q.castShadow=true;q.frustumCulled=false;if(q.material){q.material.metalness=0;q.material.roughness=.75;if(q.material.map)q.material.map.anisotropy=8}}});
+  m.position.set(0,HERO_FIX.hamY,HERO_FIX.hamZ);hero.body.add(m);HM.model=m;HM.k=k;
+  if(H.animations[0]){HM.mx=new THREE.AnimationMixer(m);HM.act=HM.mx.clipAction(fixClip(H.animations[0]));HM.act.play()}HM.ok=true}
+ else{mesh(new THREE.CylinderGeometry(.18,.22,.55,12),mat('#ffffff'),0,.95,.05,hero.body);mesh(new THREE.SphereGeometry(.2,16,12),mat('#d9a47a'),0,1.38,.05,hero.body)}}
+
+/* rider pose: two-bone IK puts Hamad's feet on the pedals and hands on the handlebars */
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_v3=new THREE.Vector3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion();
+function rotWorld(bone,qw){bone.parent.getWorldQuaternion(_q2);_q3.copy(_q2).invert();bone.quaternion.premultiply(_q2).premultiply(qw).premultiply(_q3);bone.updateMatrixWorld(true)}
+function ik2(A,B,C,T,pole){const a=A.getWorldPosition(new THREE.Vector3()),b=B.getWorldPosition(new THREE.Vector3()),c=C.getWorldPosition(new THREE.Vector3());
+ const l1=a.distanceTo(b),l2=b.distanceTo(c),d=clamp(a.distanceTo(T),Math.abs(l1-l2)+1e-3,l1+l2-1e-3);
+ // knee angle
+ const ba=_v1.subVectors(a,b).normalize(),bc=_v2.subVectors(c,b).normalize();const cur=Math.acos(clamp(ba.dot(bc),-1,1));const want=Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1));
+ const ax=_v3.crossVectors(ba,bc);if(ax.lengthSq()<1e-8)ax.copy(pole).cross(ba);ax.normalize();rotWorld(B,_q1.setFromAxisAngle(ax,want-cur));
+ // aim chain at target
+ C.getWorldPosition(c);_q1.setFromUnitVectors(_v1.subVectors(c,a).normalize(),_v2.subVectors(T,a).normalize());rotWorld(A,_q1);
+ // swing knee toward pole
+ B.getWorldPosition(b);const axis=_v3.subVectors(T,a).normalize();const pb=_v1.subVectors(b,a);pb.addScaledVector(axis,-pb.dot(axis));const pp=_v2.copy(pole);pp.addScaledVector(axis,-pp.dot(axis));
+ if(pb.lengthSq()>1e-8&&pp.lengthSq()>1e-8){pb.normalize();pp.normalize();let ang=Math.acos(clamp(pb.dot(pp),-1,1));if(_q2.setFromAxisAngle(axis,1)&&new THREE.Vector3().crossVectors(pb,pp).dot(axis)<0)ang=-ang;rotWorld(A,_q1.setFromAxisAngle(axis,ang))}}
+const RIG={};let pedalA=0;
+function riderPose(dt){const m=HM.model;if(!m)return;if(!RIG.ok){['LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'].forEach(n=>RIG[n]=m.getObjectByName(n));RIG.ok=!!RIG.LeftUpLeg;RIG.rest={};for(const k in RIG)if(RIG[k]&&RIG[k].isBone)RIG.rest[k]=RIG[k].quaternion.clone()}
+ if(!RIG.LeftUpLeg)return;const F=HERO_FIX;pedalA+=dt*Pl.v*2.2;hero.g.updateMatrixWorld(true);
+ const toW=(x,y,z)=>hero.body.localToWorld(new THREE.Vector3(x,y,z));
+ const fwd=new THREE.Vector3(0,0,1).transformDirection(hero.body.matrixWorld),up=new THREE.Vector3(0,1,0).transformDirection(hero.body.matrixWorld),side=new THREE.Vector3(1,0,0).transformDirection(hero.body.matrixWorld);
+ for(const [s,ph] of [[1,0],[-1,PI]]){const L=s>0?'Left':'Right';const a=pedalA+ph;const T=toW(s*F.pedX,F.hubY+Math.sin(a)*F.crank,F.hubZ+Math.cos(a)*F.crank);
+  ik2(RIG[L+'UpLeg'],RIG[L+'Leg'],RIG[L+'Foot'],T,fwd.clone().multiplyScalar(1).addScaledVector(up,1.2))}
+ for(const s of [1,-1]){const L=s>0?'Left':'Right';const T=toW(s*F.gripX,F.gripY,F.gripZ);ik2(RIG[L+'Arm'],RIG[L+'ForeArm'],RIG[L+'Hand'],T,up.clone().multiplyScalar(-1).addScaledVector(side,s*.7).addScaledVector(fwd,-.4))}
+ if(F.debug){if(!RIG.dbg){RIG.dbg=[0,1,2,3].map(()=>mesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:'#ff00ff',depthTest:false}),0,0,0,hero.body,false))}const p=[[F.pedX,F.hubY,F.hubZ],[-F.pedX,F.hubY,F.hubZ],[F.gripX,F.gripY,F.gripZ],[-F.gripX,F.gripY,F.gripZ]];RIG.dbg.forEach((d,i)=>d.position.set(...p[i]))}}
+/* cars driving on the main street */
+const cars=[];
+function makeCar(tint,lane,dir,x){const g=new THREE.Group();scene.add(g);const m=placeStatic('car',0,0,{size:4.1,tint});if(m){scene.remove(m);m.position.set(0,0,0);m.rotation.y=CAR_ROT;g.add(m)}else{mesh(new THREE.BoxGeometry(1.8,1.2,3.8),mat(tint),0,.8,0,g)}
+ blob(g,3.4).scale.set(2.4,4.4,1);g.position.set(x,0,lane);const c={g,dir,lane,v:6,vmax:rnd(5.5,7),cool:0,said:false};g.rotation.y=dir>0?PI/2:-PI/2;cars.push(c);return c}
+let CAR_ROT=0;
+
+/* ================= STARS, WH WORDS, MARKERS ================= */
+function starShape(r1,r2){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*PI*2+PI/2,r=i%2?r2:r1,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}s.closePath();return s}
+const starGeo=new THREE.ExtrudeGeometry(starShape(.42,.19),{depth:.2,bevelEnabled:true,bevelThickness:.06,bevelSize:.05,bevelSegments:2});starGeo.center();
+const goldM=mat('#ffc93a',{metalness:.55,roughness:.28,emissive:'#b86b00',emissiveIntensity:.45});
+const starGroup=new THREE.Group();scene.add(starGroup);const stars=[];
+[[-34,2],[-30,-2],[-20,2],[-8,-2],[8,2],[20,-2],[26,2],[38,-2],[50,2],[54,-2],[0,-10],[2,-18],[-2,-25],[0,12],[-2,20],[2,28],[0,35],[-17.8,15],[-10,26],[-48,-2]].forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,1.1,z);starGroup.add(g);mesh(starGeo,goldM,0,0,0,g,false);const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.7}));gl.scale.set(1.8,1.8,1);g.add(gl);stars.push({g,id:i,x,z})});
+function wordTex(word){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.scale(2,2);g.fillStyle='rgba(255,255,255,.96)';g.beginPath();g.ellipse(128,64,122,58,0,0,7);g.fill();g.lineWidth=6;g.strokeStyle='#2b8bd6';g.stroke();g.font='bold 54px "Century Gothic","Questrial",sans-serif';g.textBaseline='middle';let x=128-g.measureText(word).width/2;[word.slice(0,2),word.slice(2)].forEach((p,k)=>{g.fillStyle=k===0?'#d23b2a':'#26323d';g.fillText(p,x,66);x+=g.measureText(p).width});const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const tokGroup=new THREE.Group();scene.add(tokGroup);const tokens=[];
+[['whale',-8,20],['wheel',30,-7.6],['whistle',20,-7.8],['white',44,4.5],['what',28,9]].forEach(([w,x,z])=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:wordTex(w),transparent:true,depthWrite:false}));sp.scale.set(1.8,.9,1);sp.position.set(x,2.5,z);tokGroup.add(sp);tokens.push({sp,w,x,z})});
+const beacon=new THREE.Group();scene.add(beacon);
+{const bm=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,14,20,1,true),new THREE.MeshBasicMaterial({color:'#ffd45a',transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));bm.position.y=7;beacon.add(bm);const d=new THREE.Mesh(new THREE.OctahedronGeometry(.42),goldM);d.position.y=3.4;d.scale.y=1.5;beacon.add(d);beacon.userData.d=d}
+const arrow=new THREE.Group();scene.add(arrow);
+{const s=new THREE.Shape();s.moveTo(0,.9);s.lineTo(.55,.2);s.lineTo(.22,.2);s.lineTo(.22,-.5);s.lineTo(-.22,-.5);s.lineTo(-.22,.2);s.lineTo(-.55,.2);s.closePath();const a=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:2}),goldM);a.rotation.x=PI/2;a.position.set(0,.25,1.9);arrow.add(a)}
+// tour rings
+const ringM=new THREE.MeshBasicMaterial({color:'#ffd45a',transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false});
+const TOUR=['coop','school','mosque','park','garage'];const rings={};
+function tourSpot(k){if(k==='mosque')return {x:-6.6,z:27};if(k==='park')return {x:-12,z:9.4};const p=PL[k];return {x:p.x,z:p.rot===0?-(RW+SW*.5):(RW+SW*.5)}}
+for(const k of TOUR){const sp=tourSpot(k);const r=new THREE.Mesh(new THREE.RingGeometry(1.35,1.7,40),ringM);r.rotation.x=-PI/2;r.position.set(sp.x,.2,sp.z);r.visible=false;scene.add(r);rings[k]=r}
+const parts=[];function burst(pos,col,n=14,spd=3){for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.copy(pos);scene.add(m);parts.push({m,v:new THREE.Vector3(rnd(-1,1)*spd,rnd(1,2.5)*spd,rnd(-1,1)*spd),life:1})}}
+
+/* ================= AUDIO ================= */
+const A={};
+// iPad/iPhone: Web Audio is silenced by the mute switch unless the page plays a media element first
+let silentEl=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return 'data:audio/wav;base64,'+btoa(s)}
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!silentEl){silentEl=document.createElement('audio');silentEl.src=silentWav();silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}const p=silentEl.play();p&&p.catch&&p.catch(()=>{})}catch(e){}
+ if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume().catch?.(()=>{});try{const b=A.ctx.createBuffer(1,1,22050),s=A.ctx.createBufferSource();s.buffer=b;s.connect(A.ctx.destination);s.start(0)}catch(e){}}}
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(A.ctx&&A.ctx.state==='running'&&silentEl&&!silentEl.paused)return;unlockAudio()},{capture:true,passive:true}));
+function audioInit(){unlockAudio();if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=A.ctx=new C();setTimeout(unlockAudio,0);A.master=c.createGain();A.master.connect(c.destination);A.music=c.createGain();A.sfx=c.createGain();A.voice=c.createGain();[A.music,A.sfx,A.voice].forEach(g=>g.connect(A.master));setVols();voPreload();
+ const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.noise=nb;musicFile()}
+function setVols(){if(!A.ctx)return;A.music.gain.value=S.settings.music*.5;A.voice.gain.value=1.15;A.sfx.gain.value=S.settings.sfx}
+function env(n,t,a,pk,d){n.gain.setValueAtTime(.0001,t);n.gain.exponentialRampToValueAtTime(pk,t+a);n.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function tone(f,t,d,type='sine',v=.2,dest=A.sfx,f2){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.6);o.connect(g);g.connect(dest);env(g,t,.008,v,d);o.start(t);o.stop(t+d+.05)}
+function nhit(t,d,f,q,v,type='bandpass',dest=A.sfx){const c=A.ctx,s=c.createBufferSource();s.buffer=A.noise;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();s.connect(fl);fl.connect(g);g.connect(dest);env(g,t,.004,v,d);s.start(t,Math.random()*1.5);s.stop(t+d+.05)}
+const SFX={star:t=>{tone(1318,t,.12,'triangle',.16);tone(1760,t+.07,.22,'triangle',.14)},good:t=>[523,659,784,1046].forEach((f,i)=>tone(f,t+i*.09,.4,'triangle',.16)),soft:t=>{tone(392,t,.2,'sine',.12);tone(349,t+.14,.28,'sine',.1)},pop:t=>{tone(660,t,.08,'sine',.13);tone(990,t+.05,.14,'sine',.11)},badge:t=>[392,523,659,784,1046,1318].forEach((f,i)=>tone(f,t+i*.1,.6,'triangle',.14)),
+ bell:t=>{for(const o of [0,.22]){tone(2093,t+o,.5,'sine',.16);tone(2637,t+o,.4,'sine',.08);tone(4186,t+o,.2,'sine',.04)}},stamp:t=>{nhit(t,.12,300,.7,.5,'lowpass');tone(140,t,.15,'sine',.25)},snip:t=>{for(let i=0;i<6;i++)nhit(t+i*.16,.05,5200,2,.18)},horn:t=>{tone(330,t,.25,'square',.05);tone(415,t,.25,'square',.04)},post:t=>{nhit(t,.25,700,.8,.25,'lowpass');tone(880,t+.2,.2,'triangle',.1)}};
+function sfx(n){if(A.ctx&&SFX[n])SFX[n](A.ctx.currentTime)}
+function musicFile(){fetch('assets/music/m0.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>A.ctx.decodeAudioData(ab,res,rej))).then(buf=>{const src=A.ctx.createBufferSource();src.buffer=buf;src.loop=true;const g=A.ctx.createGain();g.gain.value=0;src.connect(g);g.connect(A.music);src.start();g.gain.setTargetAtTime(1,A.ctx.currentTime,1.5);A.track=src}).catch(()=>{})}
+let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV}
+function pickVoice(){const gb=voices.filter(v=>/en[-_]GB/i.test(v.lang));const pref=['Libby','Sonia','Serena','Kate','Google UK English Female','Martha','Daniel'];for(const n of pref){const v=gb.find(v=>v.name.includes(n));if(v)return v}return gb[0]||voices.find(v=>/^en/i.test(v.lang))||null}
+let lastLine={text:''};
+const VO_TEXT=[["Pippa", "Welcome to Hamad's neighbourhood! Let's ride around and meet the neighbours."], ["Pippa", "Follow the golden arrow. Collect the stars!"], ["Pippa", "Press the bell to say hello!"], ["Pippa", "Go home. Talk to Mum."], ["Claire", "Hello, Hamad! We made cookies for our neighbours."], ["Claire", "Please take the cookies to Abu Fahad. He is our neighbour."], ["Pippa", "Take the cookies to Abu Fahad's house. It is the blue house."], ["Graham", "Hello, Hamad! Oh, cookies! Thank you!"], ["Pixie", "You are welcome! You are our neighbour."], ["Graham", "You are a good neighbour, Hamad. I can help you too!"], ["Pippa", "Who is Abu Fahad?"], ["Pippa", "He is our neighbour."], ["Pippa", "He is a baker."], ["Pippa", "He is a teacher."], ["Pippa", "Try again! Abu Fahad lives next to Hamad."], ["Pippa", "Go to the bakery. Buy some bread."], ["Callum", "Good morning, Hamad! Welcome to my bakery."], ["Pixie", "When does the bakery open?"], ["Callum", "It opens at six o'clock in the morning."], ["Callum", "Here is your bread. It is hot and fresh!"], ["Pixie", "Thank you!"], ["Pippa", "When does the bakery open?"], ["Pippa", "At six o'clock."], ["Pippa", "At ten o'clock."], ["Pippa", "At three o'clock."], ["Pippa", "Try again! The baker said six o'clock in the morning."], ["Pippa", "Grandma has a letter. Find the police officer. Ask him for help."], ["Pixie", "Excuse me. Where is the post office?"], ["James", "Hello, Hamad! The post office is opposite the police station."], ["James", "Look! It is across the street."], ["Pippa", "Go to the post office. Post the letter."], ["Pippa", "Well done! You posted the letter."], ["Pippa", "Where is the post office?"], ["Pippa", "Opposite the police station."], ["Pippa", "Behind the school."], ["Pippa", "Next to the bakery."], ["Pippa", "Try again! Look across the street from the police station."], ["Pippa", "Hamad cuts his hair every two weeks. Go to the barbershop."], ["Oliver", "Hello, Hamad! Sit down, please. Let's cut your hair."], ["Oliver", "All done! You look great!"], ["Pixie", "Thank you! I cut my hair every two weeks."], ["Pippa", "When does Hamad cut his hair?"], ["Pippa", "Every two weeks."], ["Pippa", "Every day."], ["Pippa", "Every year."], ["Pippa", "Try again! Hamad said every two weeks."], ["Pippa", "Let's tour the neighbourhood! Visit the co-op, the school, the mosque, the park and the garage."], ["Pippa", "This is the co-op. We buy food here."], ["Pippa", "This is the school. We learn here."], ["Pippa", "This is the mosque. People pray here."], ["Pippa", "This is the park. We play here."], ["Pippa", "This is the garage. They fix cars here."], ["Pippa", "Where do we buy bread?"], ["Pippa", "At the bakery."], ["Pippa", "At the garage."], ["Pippa", "At the mosque."], ["Pippa", "Try again! Bread comes from the bakery."], ["Pippa", "Excellent!"], ["Pippa", "Well done!"], ["Pippa", "Great job!"], ["Pippa", "You got a new stamp!"], ["Pippa", "Congratulations! You know your neighbourhood!"], ["Pippa", "Welcome back, Hamad!"], ["Pippa", "Whale. The letters W and H say wuh. Whale."], ["Pippa", "Wheel. The letters W and H say wuh. Wheel."], ["Pippa", "Whistle. The letters W and H say wuh. Whistle."], ["Pippa", "White. The letters W and H say wuh. White."], ["Pippa", "What. The letters W and H say wuh. What."], ["Pippa", "Sound hunt complete! Well done!"], ["Pippa", "Neighbour."], ["Pippa", "Help."], ["Pippa", "Bakery."], ["Pippa", "Open."], ["Pippa", "Police station."], ["Pippa", "Opposite."], ["Pippa", "Post office."], ["Pippa", "Barber."], ["Pippa", "Cut."], ["Pippa", "Street."], ["Luna", "Hi, Hamad! Let's play in the park!"], ["Luna", "Hello! Have a nice day!"], ["James", "Hello, Hamad! Ride safely!"], ["Simon", "Good morning, Hamad! See you at school!"], ["Callum", "Hello again, Hamad!"], ["Oliver", "See you in two weeks, Hamad!"], ["Graham", "Hello, neighbour!"], ["Claire", "Ride safely, Hamad!"], ["Pippa", "Wait! Look left and right. Now go!"], ["Pixie", "Ring ring!"], ["Pippa", "Hamad rides his three-wheel bicycle around his neighbourhood."], ["Pippa", "Wide street."], ["Pippa", "Find the wh words. Collect the floating words!"]];
+const vk=t=>String(t).toLowerCase().replace(/[’']/g,'').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim();
+const VO={};VO_TEXT.forEach(([v,t],i)=>{const k=vk(t);(VO[k]=VO[k]||[]).push({i,v})});
+const VOICE_OF={Mum:'Claire','Abu Fahad':'Graham',Baker:'Callum',Barber:'Oliver','Police Officer':'James','Mr Ali':'Simon',Noura:'Luna',Hamad:'Pixie'};
+const voIdx=(t,v)=>{const a=VO[vk(t)];if(!a)return undefined;const m=a.find(x=>x.v===(v||'Pippa'))||a.find(x=>x.v===v)||a[0];return m.i};
+const voBuf={};let voSrc=null,voTok=0;
+function voLoad(i){if(voBuf[i])return voBuf[i];return voBuf[i]=fetch('assets/vo/'+i+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((res,rej)=>A.ctx.decodeAudioData(ab,res,rej))).catch(e=>{delete voBuf[i];throw e})}
+function voPreload(){let i=0;const next=()=>{if(i>=VO_TEXT.length)return;voLoad(i++).catch(()=>{}).finally(next)};next();next();next()}
+function duck(on){if(A.ctx)A.music.gain.setTargetAtTime(S.settings.music*(on?.12:.5),A.ctx.currentTime,on?.06:.5)}
+function ttsSay(text){return new Promise(res=>{if(!window.speechSynthesis)return res();try{const u=new SpeechSynthesisUtterance(text.replace(/[’]/g,"'"));u.lang='en-GB';const v=pickVoice();if(v)u.voice=v;u.rate=S.settings.slow?.78:.92;u.onstart=()=>duck(true);u.onend=u.onerror=()=>{duck(false);res()};speechSynthesis.speak(u);setTimeout(res,9000)}catch(e){res()}})}
+function stopVoice(){voTok++;if(voSrc){try{voSrc.onended=null;voSrc.stop()}catch(e){}voSrc=null}try{speechSynthesis.cancel()}catch(e){}duck(false)}
+async function speakSeq(list){list=list.filter(Boolean);stopVoice();if(!S.settings.voice)return;const tok=voTok;
+ for(const it of list){const t=typeof it==='string'?it:it.t,v=typeof it==='string'?null:it.v;if(tok!==voTok)return;const i=voIdx(t,v);let done=false;
+  if(i!==undefined&&A.ctx){try{const b=await voLoad(i);if(tok!==voTok)return;await new Promise(res=>{const s=A.ctx.createBufferSource();s.buffer=b;s.playbackRate.value=S.settings.slow?.95:1;s.connect(A.voice);s.onended=()=>{duck(false);res()};voSrc=s;duck(true);s.start()});done=true}catch(e){}}
+  if(!done&&tok===voTok)await ttsSay(t)}}
+function speak(text,keep=true,v){if(keep)lastLine={text,v};speakSeq([{t:text,v}])}
+
+/* ================= STATE ================= */
+let mode='load',M=null,step='',obj=null;
+const Pl={x:-42,z:-6.5,ry:0,v:0};
+let yaw=PI,pitch=.36,dist=7.2,lastLook=-9;
+const keys={},joy={x:0,y:0,on:false};
+const MISSIONS=[
+ {id:'neighbour',t:'A Good Neighbour',cap:'Hamad takes cookies to his neighbour.',badge:'Good Neighbour',icon:'🍪',ph:'neigh'},
+ {id:'bakery',t:'The Bakery',cap:'The bakery opens at six o’clock.',badge:'Bread Helper',icon:'🍞',ph:'bakery'},
+ {id:'post',t:'The Post Office',cap:'The post office is opposite the police station.',badge:'Letter Helper',icon:'✉️',ph:'post'},
+ {id:'barber',t:'The Barber',cap:'Hamad cuts his hair every two weeks.',badge:'Fresh Haircut',icon:'💈',ph:'barber'},
+ {id:'tour',t:'Neighbourhood Tour',cap:'Hamad knows his neighbourhood!',badge:'Explorer',icon:'🗺️',ph:'park'}];
+const WORDS={neighbour:['🏡','neighbour'],help:['🤝','help'],bakery:['🍞','bakery'],open:['🕕','open'],police:['🚓','police station'],opposite:['↔️','opposite'],post:['✉️','post office'],barber:['💈','barber'],cut:['✂️','cut'],street:['🛣️','street']};
+const WORD_SAY={neighbour:'Neighbour.',help:'Help.',bakery:'Bakery.',open:'Open.',police:'Police station.',opposite:'Opposite.',post:'Post office.',barber:'Barber.',cut:'Cut.',street:'Street.'};
+const STAMP_LINE={coop:'This is the co-op. We buy food here.',school:'This is the school. We learn here.',mosque:'This is the mosque. People pray here.',park:'This is the park. We play here.',garage:'This is the garage. They fix cars here.'};
+
+/* ================= UI ================= */
+const show=(el,on=true)=>$(el).classList.toggle('hide',!on);
+let toastT=0;function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
+function setObj(text,target){obj={text,target};$('#mText').textContent=text;const i=MISSIONS.findIndex(m=>m.id===M);$('#mBadge').textContent=i>=0?i+1:'★';$('#mNum').textContent=i>=0?MISSIONS[i].t:'Free ride';speak(text);toast(text,3200)}
+function updHud(){$('#starN').textContent=S.stars;document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',S.done.includes(MISSIONS[i].id)))}
+function fade(mid,after){const f=$('#fade');f.classList.add('on');setTimeout(()=>{mid&&mid();setTimeout(()=>{f.classList.remove('on');setTimeout(()=>after&&after(),700)},250)},750)}
+let stampT=0;function stampFx(icon,text){$('#stampI').textContent=icon;$('#stampT').textContent=text;$('#stamp').classList.add('on');sfx('stamp');clearTimeout(stampT);stampT=setTimeout(()=>$('#stamp').classList.remove('on'),2200)}
+let dq=[],dDone=null,prevMode='play';
+function dialog(lines,done){dq=lines.slice();dDone=done;if(mode!=='dialog')prevMode='play';mode='dialog';show('#dlg');show('#prompt',false);nextLine()}
+function nextLine(){const l=dq.shift();$('#touch').style.visibility=l?'hidden':'';for(const k in npcs)npcs[k].talking=false;if(!l){show('#dlg',false);$('#wordc').classList.remove('on');mode=prevMode;const d=dDone;dDone=null;d&&d();return}
+ const P=PEOPLE[l.who]||{ic:'🙂',c:'#888'};$('#dP').textContent=P.ic;$('#dP').style.background=P.c;$('#dWho').textContent=l.who;$('#dSay').textContent=l.text;speak(l.text,true,VOICE_OF[l.who]);
+ if(npcs[l.who])npcs[l.who].talking=true;
+ $('#wordc').classList.remove('on');if(l.word){setTimeout(()=>{const W=WORDS[l.word];$('#wordI').textContent=W[0];$('#wordT').textContent=W[1];$('#wordc').dataset.w=l.word;$('#wordc').classList.add('on');sfx('pop');if(!S.words.includes(l.word)){S.words.push(l.word);persist()}},450)}
+ l.fn&&l.fn()}
+$('#dNext').onclick=()=>nextLine();$('#dRep').onclick=()=>speak(lastLine.text,true,lastLine.v);
+$('#wordc').onclick=()=>speak(WORD_SAY[$('#wordc').dataset.w]||'',false);
+const PRAISE=['Excellent!','Well done!','Great job!'];let qCur=null;
+function quiz(q,opts,ans,hint,done){mode='quiz';show('#quiz');$('#qQ').textContent=q;$('#qFb').textContent='';const box=$('#qOpts');box.innerHTML='';qCur={q,opts};speak(q);
+ const ord=opts.map((o,i)=>i).sort(()=>Math.random()-.5);qCur.opts=ord.map(i=>opts[i]);ord.forEach(i=>{const o=opts[i];const b=document.createElement('button');b.className='btn plain';b.innerHTML=(o.ic?`<i>${o.ic}</i>`:'')+`<span>${o.t}</span>`;b.onclick=()=>{if(box.dataset.lock)return;if(i===ans){box.dataset.lock=1;b.className='btn yes';const p=PRAISE[Math.random()*3|0];$('#qFb').textContent=p+' +3 stars';$('#qFb').style.color='var(--ok)';speakSeq([p,o.t]);sfx('good');addStars(3);setTimeout(()=>{delete box.dataset.lock;show('#quiz',false);mode='play';done&&done()},2000)}else{b.className='btn plain no';setTimeout(()=>b.className='btn plain',450);$('#qFb').textContent=hint;$('#qFb').style.color='var(--mud)';speak(hint);sfx('soft')}};box.appendChild(b)})}
+$('#qHear').onclick=()=>{if(qCur)speakSeq([qCur.q,...qCur.opts.map(o=>o.t)])};
+function addStars(n){S.stars+=n;updHud();persist();$('#starBox').animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:400})}
+function modal(title,html,onClose){$('#mIn').innerHTML=`<h2>${title}</h2>`+html;show('#modal');modal.onClose=onClose;modal.prev=mode;if(mode==='play')mode='modal'}
+function closeModal(){show('#modal',false);if(mode==='modal')mode='play';const f=modal.onClose;modal.onClose=null;f&&f()}
+$('#mClose').onclick=closeModal;
+const badgeSvg=ic=>`<svg class="badge" viewBox="0 0 80 80"><path d="M26 58l-6 20 12-6 8 8 4-20zM54 58l6 20-12-6-8 8-4-20z" fill="#2b8bd6"/><circle cx="40" cy="36" r="30" fill="#ffc83d" stroke="#c97a08" stroke-width="4"/><circle cx="40" cy="36" r="23" fill="#fffaf0"/><text x="40" y="38" font-size="26" text-anchor="middle" dominant-baseline="middle">${ic}</text></svg>`;
+function howHtml(){return `<div class="ctl"><div><h4>Computer</h4><p><kbd>W A S D</kbd> or arrows: ride</p><p><kbd>Shift</kbd>: ride fast</p><p><kbd>Space</kbd>: ring the bell 🔔</p><p><kbd>E</kbd>: talk, give, post</p><p>Drag the mouse: look around</p></div><div><h4>iPad, tablet, phone</h4><p>Left circle: ride</p><p>🔔 button: ring the bell</p><p>Go! button: talk, give, post</p><p>Drag the screen: look around</p></div><div><h4>How to win</h4><p>Follow the golden arrow ➡️</p><p>Help your neighbours.</p><p>Answer the questions.</p><p>Get a stamp for every place.</p><p>Collect ⭐ and the wh words.</p></div><div><h4>No sound?</h4><p>Turn the volume up.</p><p>iPad and iPhone: turn off Silent mode 🔕.</p><p>Tap the screen once.</p></div></div>`}
+function setHtml(){const s=S.settings;return `<div class="set"><label>Music<input type="range" id="sMu" min="0" max="1" step=".05" value="${s.music}"></label><label>Sounds<input type="range" id="sSf" min="0" max="1" step=".05" value="${s.sfx}"></label><label>Voice<span class="seg" id="sVo"><button data-v="1" class="${s.voice?'on':''}">On</button><button data-v="0" class="${s.voice?'':'on'}">Off</button></span></label><label>Voice speed<span class="seg" id="sSl"><button data-v="1" class="${s.slow?'on':''}">Slow</button><button data-v="0" class="${s.slow?'':'on'}">Normal</button></span></label><label>Graphics<span class="seg" id="sQu"><button data-v="high" class="${s.quality==='high'?'on':''}">High</button><button data-v="low" class="${s.quality==='low'?'on':''}">Fast</button></span></label></div>`}
+function bindSet(){$('#sMu').oninput=e=>{S.settings.music=+e.target.value;setVols();saveSettings()};$('#sSf').oninput=e=>{S.settings.sfx=+e.target.value;setVols();saveSettings()};
+ const seg=(id,fn)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v);saveSettings()});
+ seg('#sVo',v=>{S.settings.voice=v==='1';if(!S.settings.voice)stopVoice()});seg('#sSl',v=>S.settings.slow=v==='1');seg('#sQu',v=>{S.settings.quality=v;applyQuality()})}
+$('#bHow').onclick=()=>modal('How to Play',howHtml());$('#bSet').onclick=()=>{modal('Settings',setHtml());bindSet()};
+
+/* map drawing (minimap and album) */
+const MAPK=['home','neigh','bakery','police','garage','coop','barber','park','mosque','post','school'];
+function drawMap(cv,big,st){const g=cv.getContext('2d'),W=cv.width,Hh=cv.height;g.clearRect(0,0,W,Hh);
+ let cx,cz,sc;if(big){cx=0;cz=3;sc=Math.min(W/128,Hh/84)}else{cx=Pl.x;cz=Pl.z;sc=W/56}
+ const X=x=>W/2+(x-cx)*sc,Z=z=>Hh/2+(z-cz)*sc;
+ g.fillStyle='#f1e3c0';g.fillRect(0,0,W,Hh);g.fillStyle='#9fd27a';g.fillRect(X(-20),Z(8),16*sc,28*sc);
+ g.fillStyle='#d9d2c4';g.fillRect(X(-80),Z(-RW-SW),160*sc,(RW+SW)*2*sc);g.fillRect(X(-RW-SW),Z(-40),(RW+SW)*2*sc,90*sc);
+ g.fillStyle='#69707a';g.fillRect(X(-80),Z(-RW),160*sc,RW*2*sc);g.fillRect(X(-RW),Z(-40),RW*2*sc,90*sc);
+ g.textAlign='center';g.textBaseline='middle';
+ for(const k of MAPK){const p=PL[k];const has=st?st.stamps.includes(k):true;const r=big?14*sc/2.2:9*sc/2.6;const x=X(p.x),y=Z(p.z);
+  g.globalAlpha=has?1:.45;g.fillStyle='#fff';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=big?4:3;g.strokeStyle=has?p.col:'#aab';g.stroke();
+  g.font=`${r*1.15}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.fillText(p.icon,x,y+r*.08);
+  if(big){g.globalAlpha=1;g.font=`bold ${Math.max(14,sc*4)}px "Century Gothic",sans-serif`;g.fillStyle='#26323d';g.fillText(p.label.replace("Abu Fahad's House","Abu Fahad").replace('Police Station','Police'),x,y+r+sc*3.6);if(has&&k!=='home'){g.font=`${r*.8}px sans-serif`;g.fillText('✅',x+r*.85,y-r*.85)}}g.globalAlpha=1}
+ if(!big){const tg=obj&&obj.target?obj.target():null;if(tg){const x=clamp(X(tg.x),10,W-10),y=clamp(Z(tg.z),10,Hh-10);g.fillStyle='#ffc83d';g.strokeStyle='#c97a08';g.lineWidth=3;g.beginPath();for(let i=0;i<10;i++){const a=i/10*PI*2-PI/2,r=i%2?7:16;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath();g.fill();g.stroke()}
+  g.save();g.translate(W/2,Hh/2);g.rotate(-Pl.ry+PI);g.fillStyle='#d23b2a';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(0,-16);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath();g.stroke();g.fill();g.restore()}}
+function openMap(){const st=(mode==='title'&&saved)?saved:S;modal('My Neighbourhood Map',`<div class="mapwrap"><canvas id="bigMap" width="900" height="620"></canvas><div><h3 style="margin:0 0 8px">Badges</h3><div class="bdg">${MISSIONS.map(m=>`<div class="${st.done.includes(m.id)?'':'off'}"><span>${m.icon}</span>${m.badge}</div>`).join('')}</div>
+ <h3 style="margin:16px 0 8px">My words</h3><div class="chips">${st.words.length?st.words.map(w=>`<button data-w="${w}">${WORDS[w][0]} ${WORDS[w][1]}</button>`).join(''):'<p>No words yet.</p>'}</div>
+ <h3 style="margin:16px 0 8px">wh words: ${st.wh.length} / 5</h3><div class="chips">${st.wh.length?st.wh.map(w=>`<button data-wh="${w}"><span style="color:#d23b2a">wh</span>${w.slice(2)}</button>`).join(''):'<p>Find the floating words!</p>'}</div></div></div>`);
+ drawMap($('#bigMap'),true,st);$('#mIn').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>speak(WORD_SAY[b.dataset.w],false));$('#mIn').querySelectorAll('[data-wh]').forEach(b=>b.onclick=()=>speak(whLine(b.dataset.wh),false))}
+const whLine=w=>{const W=w[0].toUpperCase()+w.slice(1);return `${W}. The letters W and H say wuh. ${W}.`};
+$('#bAlbum').onclick=openMap;$('#tAlbum').onclick=()=>{if(mode==='play')openMap()};
+
+/* photos for completed missions */
+const photos={};
+function snap(id,cb){const m=MISSIONS.find(x=>x.id===id),p=PL[m.ph];const s=p.rot===0?1:-1;const pc=new THREE.PerspectiveCamera(50,4/3,.1,700);
+ const tx=id==='tour'?-12:p.x,tz=id==='tour'?20:p.z;pc.position.set(tx+6,4.2,tz+s*17);pc.lookAt(tx,2.2,tz);
+ const hid=[arrow,beacon,starGroup,tokGroup].filter(o=>o.visible);hid.forEach(o=>o.visible=false);const w=R.domElement.width,h=R.domElement.height;
+ R.render(scene,pc);let url;try{url=R.domElement.toDataURL('image/jpeg',.9)}catch(e){}hid.forEach(o=>o.visible=true);
+ if(!url)return cb&&cb('');const img=new Image();img.onload=()=>{const W=960,Hh=720,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');const ar=img.width/img.height;let sw=img.width,sh=img.height;if(ar>4/3)sw=sh*4/3;else sh=sw*3/4;g.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,W,Hh);photos[id]=c.toDataURL('image/jpeg',.88);cb&&cb(photos[id])};img.src=url}
+
+/* ================= INTERACTIONS & MISSIONS ================= */
+const inter=[];let nearI=null;
+const npcPos=w=>()=>npcs[w]?npcs[w].g.position:new THREE.Vector3();
+function talkTo(w){const n=npcs[w];if(!n)return;faceTo(n,Pl.x,Pl.z)}
+function addTalk(w,label,fn){inter.push({p:npcPos(w),r:3.2,label:()=>typeof label==='function'?label():label,act:()=>{talkTo(w);fn()}})}
+addTalk('Mum','Talk to Mum',()=>{
+ if(M==='neighbour'&&step==='mum'){dialog([{who:'Mum',text:'Hello, Hamad! We made cookies for our neighbours.',fn:()=>carry('cookies')},{who:'Mum',text:'Please take the cookies to Abu Fahad. He is our neighbour.',word:'neighbour'}],()=>{step='deliver';setObj("Take the cookies to Abu Fahad's house. It is the blue house.",npcPos('Abu Fahad'))})}
+ else dialog([{who:'Mum',text:'Ride safely, Hamad!'}])});
+addTalk('Abu Fahad',()=>M==='neighbour'&&step==='deliver'?'Give the cookies':'Talk to Abu Fahad',()=>{
+ if(M==='neighbour'&&step==='deliver'){carry(null);sfx('pop');dialog([{who:'Abu Fahad',text:'Hello, Hamad! Oh, cookies! Thank you!'},{who:'Hamad',text:'You are welcome! You are our neighbour.'},{who:'Abu Fahad',text:'You are a good neighbour, Hamad. I can help you too!',word:'help'}],()=>quiz('Who is Abu Fahad?',[{ic:'🏡',t:'He is our neighbour.'},{ic:'🍞',t:'He is a baker.'},{ic:'👨‍🏫',t:'He is a teacher.'}],0,'Try again! Abu Fahad lives next to Hamad.',()=>complete('neighbour')))}
+ else dialog([{who:'Abu Fahad',text:'Hello, neighbour!'}])});
+addTalk('Baker','Talk to the baker',()=>{
+ if(M==='bakery'&&step==='go'){dialog([{who:'Baker',text:'Good morning, Hamad! Welcome to my bakery.',word:'bakery'},{who:'Hamad',text:'When does the bakery open?'},{who:'Baker',text:"It opens at six o'clock in the morning.",word:'open'},{who:'Baker',text:'Here is your bread. It is hot and fresh!',fn:()=>{carry('bread');sfx('pop')}},{who:'Hamad',text:'Thank you!'}],()=>quiz('When does the bakery open?',[{ic:'🕕',t:"At six o'clock."},{ic:'🕙',t:"At ten o'clock."},{ic:'🕒',t:"At three o'clock."}],0,"Try again! The baker said six o'clock in the morning.",()=>{carry(null);complete('bakery')}))}
+ else dialog([{who:'Baker',text:'Hello again, Hamad!'}])});
+addTalk('Police Officer','Talk to the police officer',()=>{
+ if(M==='post'&&step==='ask'){dialog([{who:'Hamad',text:'Excuse me. Where is the post office?',word:'post'},{who:'Police Officer',text:'Hello, Hamad! The post office is opposite the police station.',word:'opposite'},{who:'Police Officer',text:'Look! It is across the street.',fn:()=>{yaw=PI*0;lastLook=clock.elapsedTime}}],()=>{step='post';setObj('Go to the post office. Post the letter.',()=>POSTBOX)})}
+ else dialog([{who:'Police Officer',text:'Hello, Hamad! Ride safely!'}])});
+addTalk('Barber','Talk to the barber',()=>{
+ if(M==='barber'&&step==='go'){dialog([{who:'Barber',text:"Hello, Hamad! Sit down, please. Let's cut your hair.",word:'barber'}],()=>{mode='busy';sfx('snip');fade(()=>{sfx('snip')},()=>{mode='play';dialog([{who:'Barber',text:'All done! You look great!',word:'cut'},{who:'Hamad',text:'Thank you! I cut my hair every two weeks.'}],()=>quiz('When does Hamad cut his hair?',[{ic:'✂️',t:'Every two weeks.'},{ic:'☀️',t:'Every day.'},{ic:'🎂',t:'Every year.'}],0,'Try again! Hamad said every two weeks.',()=>complete('barber')))})})}
+ else dialog([{who:'Barber',text:'See you in two weeks, Hamad!'}])});
+addTalk('Mr Ali','Talk to Mr Ali',()=>dialog([{who:'Mr Ali',text:'Good morning, Hamad! See you at school!'}]));
+addTalk('Noura','Talk to Noura',()=>dialog([{who:'Noura',text:"Hi, Hamad! Let's play in the park!"}]));
+const POSTBOX=new THREE.Vector3(16.6,0,7.4);
+inter.push({p:()=>POSTBOX,r:3,ok:()=>M==='post'&&step==='post',label:()=>'Post the letter',act:()=>{mode='busy';const l=CARGO.letter;const wp=new THREE.Vector3();l.getWorldPosition(wp);carry(null);
+ const fl=CARGO.letter.clone();fl.visible=true;scene.add(fl);fl.position.copy(wp);const t0=performance.now();const go=()=>{const k=Math.min(1,(performance.now()-t0)/900);fl.position.set(lerp(wp.x,POSTBOX.x,k),lerp(wp.y,1.25,k)+Math.sin(k*PI)*1.2,lerp(wp.z,POSTBOX.z,k));fl.rotation.y+=.2;if(k<1)requestAnimationFrame(go);else{scene.remove(fl);sfx('post');burst(new THREE.Vector3(POSTBOX.x,1.4,POSTBOX.z),'#ffd34d');mode='play';speak('Well done! You posted the letter.');setTimeout(()=>quiz('Where is the post office?',[{ic:'🚓',t:'Opposite the police station.'},{ic:'🏫',t:'Behind the school.'},{ic:'🍞',t:'Next to the bakery.'}],0,'Try again! Look across the street from the police station.',()=>complete('post')),2600)}};go()}});
+
+const MSTAMP={neighbour:['home','neigh'],bakery:['bakery'],post:['police','post'],barber:['barber']};
+function complete(id){if(!S.done.includes(id))S.done.push(id);(MSTAMP[id]||[]).forEach(k=>{if(!S.stamps.includes(k))S.stamps.push(k)});persist();updHud();step='done';obj=null;const m=MISSIONS.find(x=>x.id===id);sfx('badge');
+ snap(id,u=>{modal('Mission complete!',`${u?`<img class="photo" src="${u}" alt="${m.t}">`:''}<p class="big"><b>${m.cap}</b></p>${badgeSvg(m.icon)}<p class="big">New badge: <b>${m.badge}</b></p><div class="mrow"><button class="btn" id="mOk">Continue</button></div>`,()=>nextMission());$('#mOk').onclick=closeModal;speakSeq(['Great job!',...(voIdx(m.cap)!==undefined?[m.cap]:[])])})}
+function nextMission(){const n=MISSIONS.find(m=>!S.done.includes(m.id));if(n)startMission(n.id);else finale()}
+function startMission(id){M=id;
+ if(id==='neighbour'){step='mum';setObj('Go home. Talk to Mum.',npcPos('Mum'))}
+ if(id==='bakery'){step='go';setObj('Go to the bakery. Buy some bread.',npcPos('Baker'))}
+ if(id==='post'){step='ask';carry('letter');setObj('Grandma has a letter. Find the police officer. Ask him for help.',npcPos('Police Officer'))}
+ if(id==='barber'){step='go';setObj('Hamad cuts his hair every two weeks. Go to the barbershop.',npcPos('Barber'))}
+ if(id==='tour'){step='tour';TOUR.forEach(k=>rings[k].visible=!S.stamps.includes(k));setObj('Let\'s tour the neighbourhood! Visit the co-op, the school, the mosque, the park and the garage.',tourTarget);if(TOUR.every(k=>S.stamps.includes(k)))tourDone()}}
+function tourTarget(){let best=null,bd=1e9;for(const k of TOUR){if(S.stamps.includes(k))continue;const s=tourSpot(k),d=Math.hypot(s.x-Pl.x,s.z-Pl.z);if(d<bd){bd=d;best=s}}return best?new THREE.Vector3(best.x,0,best.z):null}
+function tourDone(){step='quiz';obj=null;quiz('Where do we buy bread?',[{ic:'🍞',t:'At the bakery.'},{ic:'🔧',t:'At the garage.'},{ic:'🕌',t:'At the mosque.'}],0,'Try again! Bread comes from the bakery.',()=>complete('tour'))}
+function finale(){M=null;obj=null;$('#mBadge').textContent='★';$('#mNum').textContent='Free ride';$('#mText').textContent='Find the stars and the wh words!';
+ modal('Congratulations!',`<p class="big" style="font-size:26px"><b>You know your neighbourhood!</b></p><p class="big">⭐ ${S.stars} stars · 🗺️ ${S.stamps.length} stamps</p><div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">${MISSIONS.map(m=>badgeSvg(m.icon)).join('')}</div><div class="mrow"><button class="btn" id="fMap">Open my map</button><button class="btn plain" id="fRide">Keep riding</button></div>`);
+ speak('Congratulations! You know your neighbourhood!');sfx('badge');$('#fMap').onclick=()=>{closeModal();openMap()};$('#fRide').onclick=closeModal}
+// place stamps: ride near a sign for the first time
+function checkStamps(){for(const k of MAPK){if(S.stamps.includes(k)||k==='home')continue;let sp;if(TOUR.includes(k))sp=tourSpot(k);else{const s=signs[k];if(!s)continue;sp={x:s.x,z:s.z}}
+  const r=TOUR.includes(k)?3:5;if(Math.hypot(sp.x-Pl.x,sp.z-Pl.z)<r){const tourK=TOUR.includes(k);if(tourK&&!(M==='tour'||S.done.includes('tour')))continue;
+   S.stamps.push(k);persist();const p=PL[k];stampFx(p.icon,p.label);addStars(1);if(rings[k])rings[k].visible=false;
+   if(tourK){speakSeq(['You got a new stamp!',STAMP_LINE[k]]);if(M==='tour'&&TOUR.every(t=>S.stamps.includes(t)))setTimeout(tourDone,4200);else if(M==='tour'){const tg=tourTarget;obj={text:obj.text,target:tg}}}
+   else toast(p.icon+' '+p.label,2200)}}}
+
+/* ================= GAME FLOW ================= */
+function resetWorld(){stars.forEach(s=>s.g.visible=!S.starIds.includes(s.id));tokens.forEach(t=>t.sp.visible=!S.wh.includes(t.w));Pl.x=-42;Pl.z=-6.8;Pl.ry=0;Pl.v=0;yaw=PI;carry(null);TOUR.forEach(k=>rings[k].visible=false);updHud()}
+function enterPlay(){show('#title',false);show('#hud');if(isTouch)show('#touch');mode='play'}
+function newGame(){S=fresh();persist();resetWorld();show('#title',false);show('#intro');mode='intro';speak('Hamad rides his three-wheel bicycle around his neighbourhood.')}
+$('#bPlay').onclick=()=>{audioInit();goFull(true);if(hasSave()){modal('Start a new game?','<p class="big">Your stars and stamps will start again from zero.</p><div class="mrow"><button class="btn" id="nY">Yes, new game</button><button class="btn plain" id="nN">No</button></div>');$('#nY').onclick=()=>{show('#modal',false);newGame()};$('#nN').onclick=closeModal}else newGame()};
+$('#bGo').onclick=()=>{audioInit();show('#intro',false);mode='busy';fade(()=>{enterPlay();mode='busy'},()=>{mode='play';speakSeq(["Welcome to Hamad's neighbourhood! Let's ride around and meet the neighbours.",'Follow the golden arrow. Collect the stars!','Press the bell to say hello!']).then(()=>{if(!M)startMission('neighbour')});setTimeout(()=>{if(!M)startMission('neighbour')},14000)})};
+$('#bCont').onclick=()=>{if(!hasSave()||!LOAD.done)return;audioInit();goFull(true);S=JSON.parse(JSON.stringify(saved));resetWorld();enterPlay();mode='busy';fade(null,()=>{mode='play';speak('Welcome back, Hamad!');setTimeout(nextMission,1800)})};
+function toTitle(){stopVoice();show('#hud',false);show('#touch',false);show('#dlg',false);show('#quiz',false);show('#title');$('#bCont').disabled=!hasSave();mode='title';M=null;obj=null}
+$('#tMenu').onclick=()=>{if(mode!=='play')return;modal('Paused','<div class="mrow" style="flex-direction:column;align-items:center"><button class="btn" id="pR" style="width:260px">Resume</button><button class="btn plain" id="pA" style="width:260px">My Map</button><button class="btn plain" id="pH" style="width:260px">How to Play</button><button class="btn plain" id="pS" style="width:260px">Settings</button><button class="btn plain" id="pX" style="width:260px">Exit to menu</button></div>');$('#pR').onclick=closeModal;$('#pA').onclick=()=>{closeModal();openMap()};$('#pH').onclick=()=>{closeModal();$('#bHow').click()};$('#pS').onclick=()=>{closeModal();$('#bSet').click()};$('#pX').onclick=()=>{show('#modal',false);persist();toTitle()}};
+$('#tRepeat').onclick=()=>speak(lastLine.text||(obj&&obj.text)||'');$('#mission').onclick=()=>{if(obj)speak(obj.text)};
+function goFull(force){try{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){if(force===undefined)(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){if(force===undefined)toast('Full screen is not available on this device.');return}const r=f.call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};if(r&&r.then)r.then(lock).catch(()=>{});else lock()}catch(e){}}
+$('#tFull').onclick=()=>goFull();$('#bFull').onclick=()=>goFull();
+
+/* ================= INPUT ================= */
+function interact(){if(mode==='play'&&nearI){show('#prompt',false);nearI.act()}else if(mode==='dialog')nextLine()}
+let bellCool=0;
+function bell(){if(mode!=='play'||bellCool>0)return;bellCool=1.2;sfx('bell');let best=null,bd=6;for(const k in npcs){const n=npcs[k],d=Math.hypot(n.g.position.x-Pl.x,n.g.position.z-Pl.z);if(d<bd){bd=d;best=n}}if(best){faceTo(best,Pl.x,Pl.z);best.wave=2}}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.repeat)return;if(mode==='quiz'&&/^Digit[1-3]$/.test(e.code)){const b=$('#qOpts').children[+e.code.slice(5)-1];b&&b.click();return}
+ if(e.code==='KeyE'||e.code==='Enter')interact();if(e.code==='Space'){e.preventDefault();if(mode==='play')bell();else if(mode==='dialog')interact()}if(e.code==='Escape'){if(!$('#modal').classList.contains('hide'))closeModal();else if(mode==='play')$('#tMenu').click()}});
+addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+let look=null;
+canvas.addEventListener('pointerdown',e=>{if(look)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!look||e.pointerId!==look.id)return;const k=e.pointerType==='mouse'?.005:.008;yaw-=(e.clientX-look.x)*k;pitch=clamp(pitch+(e.clientY-look.y)*k,.1,1.1);look.x=e.clientX;look.y=e.clientY;lastLook=clock.elapsedTime});
+const endLook=e=>{if(look&&e.pointerId===look.id)look=null};canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',endLook);
+canvas.addEventListener('wheel',e=>{dist=clamp(dist+e.deltaY*.01,4.5,13)},{passive:true});
+{const j=$('#joy'),kn=$('#knob');let id=null,cx=0,cy=0;j.addEventListener('pointerdown',e=>{id=e.pointerId;const r=j.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;j.setPointerCapture(id);mv(e)});
+ const mv=e=>{if(e.pointerId!==id)return;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=60;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;joy.on=true;kn.style.transform=`translate(${dx}px,${dy}px)`};
+ j.addEventListener('pointermove',mv);const up=e=>{if(e.pointerId!==id)return;id=null;joy.x=joy.y=0;joy.on=false;kn.style.transform=''};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up)}
+$('#tBell').addEventListener('pointerdown',e=>{e.preventDefault();bell()});$('#tAct').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
+$('#prompt').onclick=()=>interact();
+
+/* ================= LOAD WORLD ================= */
+const palms=[];
+function upgradeWorld(){
+ for(const k in PL){const p=PL[k];const h=placeStatic(p.m,p.x,p.z,{w:p.w,rot:p.rot+(ROTFIX[p.m]||0),collide:true,tint:p.tint,pad:.4});if(!h)boxHouse(p)}
+ for(const k in PL)sign(k);
+ // palms along the streets
+ const pp=[[-49,-8],[-35,-8],[-20,-8],[-6.5,-8],[6.5,-8.5],[22,-8],[38,-8],[54,-8],[-50,8],[-35,8],[-20,8.2],[6.5,8.5],[22,8],[26,8.5],[44,8],[54,8],[-6.8,-20],[6.8,-20],[-7,-28],[7,-28]];
+ for(const [x,z] of pp){const h=placeStatic('palm',x,z,{size:rnd(6,7.5),rot:rnd(0,6)});if(h){palms.push(h);h.userData.s=rnd(0,6);circles.push({x,z,r:.35})}else tree(x,z)}
+ // parked cars
+ CAR_ROT=ROTFIX.car||0;
+ for(const [x,z,r,t] of [[44,3.6,PI/2,'#ffffff'],[-36,-3.6,-PI/2,'#ff8a8a'],[24,-3.6,-PI/2,'#9cc8ff']]){const h=placeStatic('car',x,z,{size:4.1,rot:r+CAR_ROT,tint:t,collide:true,pad:.25});if(!h){mesh(new THREE.BoxGeometry(3.8,1.3,1.8),mat(t),x,.7,z);addBox(x-1.9,x+1.9,z-.9,z+.9)}}
+ makeCar('#ffd54a',-1.3,-1,30);makeCar('#7fd17f',1.3,1,-20);
+ // postbox
+ {const g=new THREE.Group();g.position.copy(POSTBOX);scene.add(g);const rm=mat('#d1332c',{roughness:.45});mesh(new THREE.CylinderGeometry(.32,.34,1.3,20),rm,0,.65,0,g);mesh(new THREE.SphereGeometry(.33,20,10,0,PI*2,0,PI/2),rm,0,1.3,0,g);mesh(new THREE.BoxGeometry(.34,.06,.1),mat('#222'),0,1.08,.31,g);circles.push({x:POSTBOX.x,z:POSTBOX.z,r:.45})}
+ // people
+ const sz=p=>p.rot===0?p.z+(PL_DEPTH(p)):p.z-(PL_DEPTH(p));
+ makeNPC('mum','Mum',PL.home.x-2.4,-8.0,PI,1.62);
+ makeNPC('neighbour','Abu Fahad',PL.neigh.x-2,-8.0,PI,1.7);
+ makeNPC('baker','Baker',PL.bakery.x-1.2,-8.0,PI,1.72);
+ makeNPC('police','Police Officer',PL.police.x-2.6,-8.0,PI,1.78);
+ makeNPC('barber','Barber',PL.barber.x-1.8,8.0,0,1.72);
+ makeNPC('teacher','Mr Ali',PL.school.x-4,8.0,0,1.75);
+ makeNPC('noura','Noura',-6.6,12.2,-PI/2,1.2);
+ buildHero()}
+const PL_DEPTH=()=>0;
+const ROTFIX={car:PI/2};
+function loadWorld(){const prog=()=>{LOAD.n++;const pc=Math.round(LOAD.n/LOAD.total*100);const b=$('#bPlay');if(b&&!LOAD.done)b.textContent=`Loading… ${pc}%`};
+ $('#bPlay').disabled=true;
+ const fin=()=>{if(LOAD.done)return;LOAD.done=true;try{upgradeWorld()}catch(e){console.error(e)}$('#bPlay').disabled=false;$('#bPlay').textContent='Play';$('#bCont').disabled=!hasSave();applyQuality()};
+ Promise.all(MODEL_LIST.map(n=>getModel('assets/models/'+n+'.json').then(g=>{GL[n]=g;prog()}).catch(()=>prog()))).then(fin);setTimeout(fin,60000)}
+
+/* ================= PHYSICS ================= */
+function collide(){const r=.55;for(const b of boxes){if(Pl.x>b.x0-r&&Pl.x<b.x1+r&&Pl.z>b.z0-r&&Pl.z<b.z1+r){const dl=Pl.x-(b.x0-r),dr=b.x1+r-Pl.x,dn=Pl.z-(b.z0-r),df=b.z1+r-Pl.z,m=Math.min(dl,dr,dn,df);if(m===dl)Pl.x=b.x0-r;else if(m===dr)Pl.x=b.x1+r;else if(m===dn)Pl.z=b.z0-r;else Pl.z=b.z1+r;Pl.v*=.6}}
+ const cc=circles.concat(cars.map(c=>({x:c.g.position.x,z:c.g.position.z,r:1.4})));
+ for(const c of cc){const dx=Pl.x-c.x,dz=Pl.z-c.z,d=Math.hypot(dx,dz),rr=c.r+.55;if(d<rr&&d>1e-4){Pl.x=c.x+dx/d*rr;Pl.z=c.z+dz/d*rr}}
+ Pl.x=clamp(Pl.x,-XMAX,XMAX);Pl.z=clamp(Pl.z,ZMIN,ZMAX)}
+
+/* ================= LOOP ================= */
+const clock=new THREE.Clock();let frame=0;const tmpV=new THREE.Vector3();let safetySaid=false;
+function update(dt,t){frame++;
+ clouds.forEach(c=>{c.position.x+=dt*1.2;if(c.position.x>240)c.position.x=-240});
+ palms.forEach(h=>{h.rotation.z=Math.sin(t*.7+h.userData.s)*.012});
+ for(const k in npcs){const n=npcs[k];if(n.mx)n.mx.update(dt*(n.talking?1.15:1));if(n.wave>0){n.wave-=dt;n.g.position.y=Math.abs(Math.sin(n.wave*6))*.08}else if(!n.talking&&mode==='play'&&frame%30===0){const d=Math.hypot(n.g.position.x-Pl.x,n.g.position.z-Pl.z);if(d>8)n.g.rotation.y=lerp(n.g.rotation.y,n.home.ry,.5)}}
+ if(RIG.rest)for(const k in RIG.rest)RIG[k].quaternion.copy(RIG.rest[k]);if(HM.mx)HM.mx.update(dt);riderPose(dt);
+ bellCool-=dt;
+ // cars
+ for(const c of cars){const p=c.g.position;const ahead=(Pl.x-p.x)*c.dir,side=Math.abs(Pl.z-p.z);let want=c.vmax;if(ahead>0&&ahead<9&&side<2.8){want=0;if(!c.said&&mode==='play'&&ahead<7){c.said=true;sfx('horn');if(!safetySaid){safetySaid=true;speak('Wait! Look left and right. Now go!',false)}}}else if(ahead<-3||side>4)c.said=false;
+  c.v=lerp(c.v,want,Math.min(1,dt*(want<c.v?4:1.2)));p.x+=c.dir*c.v*dt;if(p.x>XMAX+15)p.x=-XMAX-15;if(p.x<-XMAX-15)p.x=XMAX+15}
+ // stars and wh tokens
+ stars.forEach(s=>{if(!s.g.visible)return;s.g.rotation.y=t*2;s.g.position.y=1.1+Math.sin(t*2+s.id)*.15;if(mode==='play'&&Math.hypot(Pl.x-s.x,Pl.z-s.z)<1.8){s.g.visible=false;S.starIds.push(s.id);sfx('star');burst(s.g.position,'#ffd34d');addStars(1)}});
+ tokens.forEach(k=>{if(!k.sp.visible)return;k.sp.material.opacity=clamp((cam.position.distanceTo(k.sp.position)-2.5)/3,0,1);k.sp.position.y=2.5+Math.sin(t*1.6+k.x)*.2;if(mode==='play'&&Math.hypot(Pl.x-k.x,Pl.z-k.z)<2.2){k.sp.visible=false;S.wh.push(k.w);persist();sfx('pop');burst(k.sp.position,'#5ab0ff');speak(whLine(k.w),false);toast(`wh word: ${k.w}  ${S.wh.length} / 5`,3000);if(S.wh.length===5){addStars(5);setTimeout(()=>{toast('Sound hunt complete! +5 stars');speak('Sound hunt complete! Well done!',false)},4200)}}});
+ for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.v.y-=9*dt;q.m.position.addScaledVector(q.v,dt);q.life-=dt*1.4;q.m.material.opacity=q.life;if(q.life<=0){scene.remove(q.m);parts.splice(i,1)}}
+ for(const k in rings){const r=rings[k];if(r.visible){r.scale.setScalar(1+Math.sin(t*4)*.06);r.material.opacity=.55+Math.sin(t*4)*.25}}
+ // player: tricycle
+ let tsp=0;
+ if(mode==='play'){let ix=0,iz=0;if(keys.KeyW||keys.ArrowUp)iz+=1;if(keys.KeyS||keys.ArrowDown)iz-=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;let fast=keys.ShiftLeft||keys.ShiftRight;if(joy.on){ix=joy.x;iz=-joy.y;fast=Math.hypot(ix,iz)>.95}const il=Math.min(1,Math.hypot(ix,iz));
+  if(il>.08){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const mx=fx*iz+rx*ix,mz=fz*iz+rz*ix;const tr=Math.atan2(mx,mz);const dr=angTo(Pl.ry,tr);Pl.ry+=clamp(dr,-3.2*dt,3.2*dt);tsp=(fast?8:5.6)*il*clamp(1-Math.abs(dr)/2.4,.25,1)}
+  Pl.v=lerp(Pl.v,tsp,Math.min(1,dt*(tsp>Pl.v?2.2:4)));Pl.x+=Math.sin(Pl.ry)*Pl.v*dt;Pl.z+=Math.cos(Pl.ry)*Pl.v*dt;collide();
+  nearI=null;let best=1e9;for(const it of inter){if(it.ok&&!it.ok())continue;const pp=it.p(),d=Math.hypot(pp.x-Pl.x,pp.z-Pl.z);if(d<it.r&&d<best){best=d;nearI=it}}
+  if(nearI){$('#promptT').textContent=nearI.label();show('#prompt')}else show('#prompt',false);$('#tAct').classList.toggle('glow',!!nearI);
+  checkStamps();
+  // camera slowly swings behind the bike while riding
+  if(Pl.v>1&&t-lastLook>1.6){yaw+=angTo(yaw,Pl.ry+PI)*Math.min(1,dt*1.1)}}
+ else Pl.v=lerp(Pl.v,0,Math.min(1,dt*5));
+ const onWalk=Math.abs(Pl.z)>RW&&Math.abs(Pl.z)<RW+SW||Math.abs(Pl.x)>RW&&Math.abs(Pl.x)<RW+SW&&Math.abs(Pl.z)>RW+SW;
+ const gy=lerp(hero.g.position.y,onWalk?SWH:0,Math.min(1,dt*10));
+ hero.g.position.set(Pl.x,gy,Pl.z);hero.g.rotation.y=Pl.ry;hero.body.position.y=Pl.v>.3?Math.abs(Math.sin(t*Pl.v*1.6))*.025:0;hero.body.rotation.z=lerp(hero.body.rotation.z,0,.1);
+ // camera
+ if(mode==='title'||mode==='load'||mode==='intro'){const a=t*.05;cam.position.set(Math.sin(a)*46,18,Math.cos(a)*46);cam.lookAt(0,2,0)}
+ else{const tx=Pl.x,ty=gy+1.2,tz=Pl.z;const cp=Math.cos(pitch);let dd=dist;for(let i=0;i<8;i++){tmpV.set(tx+Math.sin(yaw)*cp*dd,ty+Math.sin(pitch)*dd,tz+Math.cos(yaw)*cp*dd);if(!camBlocked(tmpV))break;dd*=.8}cam.position.lerp(tmpV,1-Math.pow(.0008,dt));cam.lookAt(tx,ty,tz)}
+ // markers
+ const tg=obj&&obj.target?obj.target():null;const showM=tg&&(mode==='play'||mode==='dialog'||mode==='busy');beacon.visible=!!showM;arrow.visible=false;
+ if(showM){beacon.position.set(tg.x,0,tg.z);beacon.userData.d.rotation.y=t*2;beacon.userData.d.position.y=3.4+Math.sin(t*3)*.2;const dx=tg.x-Pl.x,dz=tg.z-Pl.z;if(Math.hypot(dx,dz)>5&&mode==='play'){arrow.visible=true;arrow.position.set(Pl.x,gy+.1+Math.sin(t*4)*.05,Pl.z);arrow.rotation.y=Math.atan2(dx,dz)}}
+ const fx=mode==='title'?0:Pl.x,fz=mode==='title'?0:Pl.z;sun.position.set(fx+30,60,fz+24);sun.target.position.set(fx,0,fz);
+ for(const k in signs){const sg=signs[k];const d=Math.hypot(cam.position.x-sg.x,cam.position.z-sg.z);const o=clamp((d-2.2)/3,.12,1);sg.m.opacity=o;sg.m.depthWrite=o>.95;sg.g.children.forEach(c=>{if(c.material&&c.material!==sg.m){c.visible=o>.6}})}
+ if(frame%3===0&&mode!=='title')drawMap($('#miniC'),false)}
+function camBlocked(v){if(v.y>9)return false;for(const b of boxes){if(b.x1-b.x0<2.5&&b.z1-b.z0<2.5)continue;if(v.x>b.x0-.4&&v.x<b.x1+.4&&v.z>b.z0-.4&&v.z<b.z1+.4)return true}return false}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;update(dt,t);R.render(scene,cam)}
+
+/* ================= START ================= */
+applyQuality();resetWorld();loadWorld();
+$('#bCont').disabled=true;
+show('#load',false);show('#title');mode='title';loop();window.__started=1;
+window.__game={boxes,circles,stars,tokens,signs,tourSpot,GL,LOAD,HM,hero,HERO_FIX,ROTFIX,PL,Pl,npcs,cars,get mode(){return mode},get M(){return M},get step(){return step},S:()=>S,interact,inter,nextLine,complete,startMission,set yaw(v){yaw=v},get yaw(){return yaw},set pitch(v){pitch=v},set dist(v){dist=v},cam,scene,R,THREE,placeStatic,buildHero,setLook(){lastLook=1e9},riderPose};
+}
+</script>
+</body>
+</html>
